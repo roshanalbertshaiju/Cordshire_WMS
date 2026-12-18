@@ -473,25 +473,24 @@ export const TransfersPage: React.FC = () => {
       >
         {gatePassTrf && (
           <div className="space-y-4 text-xs">
-            <div className="flex justify-end no-print">
-              <QrCodeSvg value={gatePassTrf.transfer_no} size={64} />
-            </div>
             <A4DocumentSheet
               docTitleEn="Inter-Site Asset Gate Pass"
               docTitleAr="تصريح خروج ونقل أصل"
               docNumber={gatePassTrf.transfer_no}
               docDate={gatePassTrf.requested_at.slice(0, 10)}
+              statusLabel={gatePassTrf.status.toUpperCase()}
+              qrValue={`GATEPASS|${gatePassTrf.transfer_no}|${gatePassTrf.asset_code}`}
               meta={[
-                { label: 'From Site', value: whMap.get(gatePassTrf.from_warehouse_id)?.code || 'HQ' },
-                { label: 'To Site', value: whMap.get(gatePassTrf.to_warehouse_id)?.code || 'TPH' },
+                { label: 'From Site / من', value: whMap.get(gatePassTrf.from_warehouse_id)?.code || 'HQ' },
+                { label: 'To Site / إلى', value: whMap.get(gatePassTrf.to_warehouse_id)?.code || 'TPH' },
                 { label: 'Vehicle / Driver', value: gatePassTrf.vehicle_or_driver || 'Company Fleet' },
-                { label: 'Status', value: gatePassTrf.status.toUpperCase() },
+                { label: 'Gate Out / In Time', value: 'Out: ____:____  |  In: ____:____' },
               ]}
               columns={[
-                { header: 'Asset Code' },
-                { header: 'Description' },
-                { header: 'Tracking' },
-                { header: 'Qty', align: 'end' },
+                { header: 'Asset Code', headerAr: 'رمز الأصل' },
+                { header: 'Description', headerAr: 'الوصف' },
+                { header: 'Tracking', headerAr: 'التتبع', align: 'center' },
+                { header: 'Qty', headerAr: 'الكمية', align: 'end' },
               ]}
               rows={[
                 [
@@ -501,10 +500,14 @@ export const TransfersPage: React.FC = () => {
                   <span key="q" className="font-mono font-bold">{gatePassTrf.quantity}</span>,
                 ],
               ]}
-              preparedBy={gatePassTrf.requested_by}
-              approvedBy="Security / Site Manager"
-              receiverName={gatePassTrf.received_by || 'Receiving Storekeeper'}
+              signatureBlocks={[
+                { role: 'Requested By', roleAr: 'مقدم الطلب', name: gatePassTrf.requested_by },
+                { role: 'Security Exit', roleAr: 'أمن البوابة', name: 'Gate Security Officer', showStamp: true },
+                { role: 'Driver / Carrier', roleAr: 'السائق', name: gatePassTrf.vehicle_or_driver || 'Fleet Driver' },
+                { role: 'Received By', roleAr: 'المستلم', name: gatePassTrf.received_by || 'Receiving Storekeeper' },
+              ]}
               remarks={gatePassTrf.notes}
+              termsText="Gate security must verify asset code and physical condition prior to exit. Pass is valid only for the stated destination."
             />
             <div className="flex justify-end no-print">
               <button

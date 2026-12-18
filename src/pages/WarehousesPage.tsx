@@ -845,7 +845,7 @@ export const WarehousesPage: React.FC = () => {
           {/* TAB 2: EDIT FORM & LIFECYCLE STATUS (or Add New Site) */}
           {(!editingWh || modalTab === 'edit') && (
             <form onSubmit={handleSaveWh} className="space-y-3.5">
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="fleet-form-label">Code *</label>
                   <input
@@ -872,7 +872,7 @@ export const WarehousesPage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="fleet-form-label">Name (English) *</label>
                   <input
@@ -892,7 +892,7 @@ export const WarehousesPage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="fleet-form-label">Branch</label>
                   <input
@@ -925,7 +925,7 @@ export const WarehousesPage: React.FC = () => {
                 <div className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">
                   Project Details (Optional)
                 </div>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="fleet-form-label">Client Name</label>
                     <input
@@ -945,7 +945,7 @@ export const WarehousesPage: React.FC = () => {
                     />
                   </div>
                 </div>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="fleet-form-label">Start Date</label>
                     <input

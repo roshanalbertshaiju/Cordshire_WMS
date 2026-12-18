@@ -326,7 +326,7 @@ export const HandoversPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="fleet-form-label">Action Type</label>
               <select
@@ -354,7 +354,7 @@ export const HandoversPage: React.FC = () => {
           </div>
 
           {actionType !== 'takeover' && (
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="fleet-form-label">Receiving Custodian *</label>
                 <select
@@ -439,17 +439,18 @@ export const HandoversPage: React.FC = () => {
               docTitleAr="محضر تسليم واستلام عهدة أصل"
               docNumber={receiptHo.handover_no}
               docDate={receiptHo.handover_date}
+              statusLabel={receiptHo.action_type.toUpperCase()}
               meta={[
-                { label: 'Action Type', value: receiptHo.action_type.toUpperCase() },
-                { label: 'Site / Location', value: whMap.get(receiptHo.warehouse_id)?.code || 'HQ' },
-                { label: 'From Custodian', value: receiptHo.from_user_name || 'Site Store' },
-                { label: 'To Custodian', value: receiptHo.to_user_name || 'Site Store' },
+                { label: 'Action Type / النوع', value: receiptHo.action_type.toUpperCase() },
+                { label: 'Site / الموقع', value: whMap.get(receiptHo.warehouse_id)?.code || 'HQ' },
+                { label: 'From Custodian / من', value: receiptHo.from_user_name || 'Site Store' },
+                { label: 'To Custodian / إلى', value: receiptHo.to_user_name || 'Site Store' },
               ]}
               columns={[
-                { header: 'Asset Code' },
-                { header: 'Description' },
-                { header: 'Department' },
-                { header: 'Condition' },
+                { header: 'Asset Code', headerAr: 'رمز الأصل' },
+                { header: 'Description', headerAr: 'الوصف' },
+                { header: 'Department', headerAr: 'القسم', align: 'center' },
+                { header: 'Condition', headerAr: 'الحالة', align: 'center' },
               ]}
               rows={data.handovers
                 .filter((h) => h.handover_no === receiptHo.handover_no)
@@ -459,11 +460,13 @@ export const HandoversPage: React.FC = () => {
                   h.department_name || 'Operations',
                   h.condition_at_handover,
                 ])}
-              signatureImageUrl={receiptHo.signature_data_url}
-              preparedBy={receiptHo.created_by}
-              approvedBy="Warehouse / Site Manager"
-              receiverName={receiptHo.to_user_name || 'Storekeeper'}
+              signatureBlocks={[
+                { role: 'Prepared By', roleAr: 'أعده', name: receiptHo.created_by },
+                { role: 'Approved By', roleAr: 'اعتمده', name: 'Warehouse / Site Manager', showStamp: true },
+                { role: 'Custodian / Receiver', roleAr: 'المستلم', name: receiptHo.to_user_name || 'Storekeeper', signatureImageUrl: receiptHo.signature_data_url },
+              ]}
               remarks={receiptHo.remarks}
+              termsText="By signing, the custodian acknowledges receipt in the stated condition and accepts responsibility for safekeeping, proper use, and return upon request."
             />
 
             <div className="flex justify-end gap-2 no-print">

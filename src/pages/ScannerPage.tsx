@@ -7,7 +7,37 @@ import { useToast } from '../context/ToastContext';
 import { PageHeader } from '../components/common/PageHeader';
 import { StatusBadge } from '../components/common/StatusBadge';
 import { QrCodeSvg } from '../components/documents/QrCodeSvg';
+import { COMPANY_PROFILE } from '../config/companyProfile';
 import { formatSar } from '../lib/depreciation';
+
+type LabelPreset = 'a4-3x8' | 'a4-2x5' | 'thermal-50x25';
+
+const LABEL_PRESETS: Record<
+  LabelPreset,
+  { label: string; gridClass: string; qrSize: number; cardClass: string; nameSize: string }
+> = {
+  'a4-3x8': {
+    label: 'A4 3×8 (70×37mm)',
+    gridClass: 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 print:grid-cols-3 gap-2',
+    qrSize: 64,
+    cardClass: 'p-2.5 min-h-[34mm]',
+    nameSize: 'text-[12px]',
+  },
+  'a4-2x5': {
+    label: 'A4 2×5 (99×57mm)',
+    gridClass: 'grid-cols-1 sm:grid-cols-2 print:grid-cols-2 gap-3',
+    qrSize: 82,
+    cardClass: 'p-3.5 min-h-[50mm]',
+    nameSize: 'text-[14px]',
+  },
+  'thermal-50x25': {
+    label: 'Thermal 50×25mm',
+    gridClass: 'grid-cols-2 sm:grid-cols-4 print:grid-cols-4 gap-1.5',
+    qrSize: 48,
+    cardClass: 'p-1.5 min-h-[24mm]',
+    nameSize: 'text-[10px]',
+  },
+};
 
 export const ScannerPage: React.FC = () => {
   const { data } = useAssetHub();
@@ -19,6 +49,8 @@ export const ScannerPage: React.FC = () => {
   const [selectedIds, setSelectedIds] = useState<string[]>(() => data.assets.slice(0, 6).map((a) => a.id));
   const [stickerSiteFilter, setStickerSiteFilter] = useState<string>('ALL');
   const [stickerCatFilter, setStickerCatFilter] = useState<string>('ALL');
+  const [labelPreset, setLabelPreset] = useState<LabelPreset>('a4-3x8');
+  const [monochromeMode, setMonochromeMode] = useState<boolean>(false);
 
   // Live Camera Scanner state
   const [cameraActive, setCameraActive] = useState(false);
@@ -246,10 +278,31 @@ export const ScannerPage: React.FC = () => {
       </div>
 
       {/* Batch QR Sticker Sheet */}
-      <div className="glass-panel p-5 space-y-4">
+      <div className="glass-panel p-5 space-y-4 sticker-sheet-print">
         <div className="flex flex-wrap items-center justify-between gap-2 no-print">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-sm font-bold">Batch QR Asset Sticker Sheet ({stickerAssets.length})</h2>
+            <select
+              value={labelPreset}
+              onChange={(e) => setLabelPreset(e.target.value as LabelPreset)}
+              className="fleet-select-filter"
+              title="Label sheet preset"
+            >
+              {Object.entries(LABEL_PRESETS).map(([key, cfg]) => (
+                <option key={key} value={key}>
+                  {cfg.label}
+                </option>
+              ))}
+            </select>
+            <label className="flex items-center gap-1.5 px-2 py-1 rounded border border-wms-border-subtle text-[11px] font-semibold cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={monochromeMode}
+                onChange={(e) => setMonochromeMode(e.target.checked)}
+                className="accent-orange-500"
+              />
+              Thermal B&amp;W
+            </label>
             <select
               value={stickerSiteFilter}
               onChange={(e) => setStickerSiteFilter(e.target.value)}
@@ -307,31 +360,46 @@ export const ScannerPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          {stickerAssets.map((a) => (
-            <div
-              key={a.id}
-              className="p-3 rounded-lg border border-slate-300 dark:border-wms-border-subtle bg-white text-slate-900 flex items-center gap-3"
-            >
-              <QrCodeSvg value={a.asset_code} size={68} />
-              <div className="min-w-0 text-[11px]">
-                <div className="font-extrabold text-[10px] text-orange-600 tracking-wider">RUWA ASSET HUB</div>
-                <div className="flex items-center gap-1.5">
-                  <span className="font-mono font-extrabold text-sm">{a.asset_code}</span>
-                  {a.old_code && (
-                    <span className="font-mono text-[9.5px] px-1 rounded bg-slate-100 text-slate-600">
-                      {a.old_code}
-                    </span>
-                  )}
+        {(() => {
+          const preset = LABEL_PRESETS[labelPreset];
+          return (
+            <div className={`grid ${preset.gridClass}`}>
+              {stickerAssets.map((a) => (
+                <div
+                  key={a.id}
+                  className={`sticker-label-card rounded border border-dashed ${
+                    monochromeMode ? 'border-slate-900' : 'border-slate-400'
+                  } bg-white text-slate-900 flex items-center gap-2.5 ${preset.cardClass}`}
+                >
+                  <QrCodeSvg value={a.asset_code} size={preset.qrSize} className="border-slate-300" />
+                  <div className="min-w-0 flex-1 text-[10px] leading-tight">
+                    <div
+                      className={`font-extrabold text-[8.5px] tracking-wider uppercase truncate ${
+                        monochromeMode ? 'text-black' : 'text-orange-600'
+                      }`}
+                    >
+                      {COMPANY_PROFILE.nameEn}
+                    </div>
+                    <div className="flex items-center gap-1 mt-0.5 flex-wrap">
+                      <span className={`font-mono font-extrabold text-black ${preset.nameSize}`}>
+                        {a.asset_code}
+                      </span>
+                      {a.old_code && (
+                        <span className="font-mono text-[8.5px] px-1 rounded bg-slate-100 text-slate-700 border border-slate-200">
+                          {a.old_code}
+                        </span>
+                      )}
+                    </div>
+                    <div className="font-semibold truncate text-slate-800 mt-0.5">{a.description}</div>
+                    <div className="text-[8.5px] text-slate-500 font-mono mt-0.5 truncate">
+                      {whMap.get(a.warehouse_id)?.code} • {a.category}
+                    </div>
+                  </div>
                 </div>
-                <div className="font-semibold truncate">{a.description}</div>
-                <div className="text-[10px] text-slate-500 font-mono">
-                  {whMap.get(a.warehouse_id)?.code} • {a.category}
-                </div>
-              </div>
+              ))}
             </div>
-          ))}
-        </div>
+          );
+        })()}
       </div>
     </div>
   );

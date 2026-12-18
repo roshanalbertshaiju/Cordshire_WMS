@@ -28,6 +28,7 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { PageHeader } from '../components/common/PageHeader';
 import { DataTable, Column } from '../components/common/DataTable';
+import { CollapsibleFilters } from '../components/common/CollapsibleFilters';
 import { StatusBadge } from '../components/common/StatusBadge';
 import { Modal } from '../components/common/Modal';
 import { QrCodeSvg } from '../components/documents/QrCodeSvg';
@@ -760,9 +761,28 @@ export const AssetsPage: React.FC<AssetsPageProps> = ({ excludeFleet = false }) 
         }
       />
 
-      {/* Quick Filter Chips */}
-      <div className="flex flex-wrap items-center gap-1.5">
-        {(
+      {/* Collapsible Mobile Filter Bar / Inline Desktop Toolbar */}
+      <CollapsibleFilters
+        activeCount={
+          (quickChip !== 'all' ? 1 : 0) +
+          (trackingFilter !== 'all' ? 1 : 0) +
+          (categoryFilter !== 'all' ? 1 : 0) +
+          (statusFilter !== 'all' ? 1 : 0)
+        }
+        onReset={clearAllFilters}
+        searchSlot={
+          <div className="relative w-full">
+            <Search size={15} className="absolute start-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={t('searchPlaceholder')}
+              className="fleet-search-input ps-9 h-10 sm:h-auto"
+            />
+          </div>
+        }
+        chipsSlot={(
           [
             ['all', 'All Assets'],
             ['heavy_fleet', 'Heavy Fleet & Vehicles'],
@@ -781,47 +801,31 @@ export const AssetsPage: React.FC<AssetsPageProps> = ({ excludeFleet = false }) 
             {label}
           </button>
         ))}
-      </div>
+      >
+        <select
+          value={trackingFilter}
+          onChange={(e) => setTrackingFilter(e.target.value as 'all' | TrackingType)}
+          className="fleet-select-filter"
+        >
+          <option value="all">All Tracking Types</option>
+          <option value="serialized">{t('serialized')}</option>
+          <option value="bulk">{t('bulk')} (Scaffolding)</option>
+        </select>
 
-      {/* Filter Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3.5">
-        <div className="relative flex-1 min-w-[240px] max-w-[380px]">
-          <Search size={15} className="absolute start-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={t('searchPlaceholder')}
-            className="fleet-search-input ps-9"
-          />
-        </div>
+        <select value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)} className="fleet-select-filter">
+          <option value="all">All Categories</option>
+          {CATEGORIES.map((c) => (
+            <option key={c} value={c}>{c}</option>
+          ))}
+        </select>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <select
-            value={trackingFilter}
-            onChange={(e) => setTrackingFilter(e.target.value as 'all' | TrackingType)}
-            className="fleet-select-filter"
-          >
-            <option value="all">All Tracking Types</option>
-            <option value="serialized">{t('serialized')}</option>
-            <option value="bulk">{t('bulk')} (Scaffolding)</option>
-          </select>
-
-          <select value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)} className="fleet-select-filter">
-            <option value="all">All Categories</option>
-            {CATEGORIES.map((c) => (
-              <option key={c} value={c}>{c}</option>
-            ))}
-          </select>
-
-          <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="fleet-select-filter">
-            <option value="all">All Statuses</option>
-            {STATUSES.map((s) => (
-              <option key={s} value={s}>{s.replace(/_/g, ' ')}</option>
-            ))}
-          </select>
-        </div>
-      </div>
+        <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="fleet-select-filter">
+          <option value="all">All Statuses</option>
+          {STATUSES.map((s) => (
+            <option key={s} value={s}>{s.replace(/_/g, ' ')}</option>
+          ))}
+        </select>
+      </CollapsibleFilters>
 
       <DataTable
         data={filteredAssets}
@@ -991,7 +995,7 @@ export const AssetsPage: React.FC<AssetsPageProps> = ({ excludeFleet = false }) 
               </div>
 
               {/* Quick Actions */}
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 <button
                   type="button"
                   onClick={() => navigate(`/transfers?assetId=${drawerAsset.id}`)}
@@ -1023,7 +1027,7 @@ export const AssetsPage: React.FC<AssetsPageProps> = ({ excludeFleet = false }) 
                     {drawerDep.usefulLifeYears} yrs • {drawerDep.depreciatedPercent}% depreciated
                   </span>
                 </div>
-                <div className="grid grid-cols-3 gap-2 pt-1">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
                   <div>
                     <div className="text-[10px] text-slate-500">Acquisition Cost</div>
                     <div className="font-mono font-bold text-sm">{formatSar(drawerDep.cost)}</div>
@@ -1044,7 +1048,7 @@ export const AssetsPage: React.FC<AssetsPageProps> = ({ excludeFleet = false }) 
               </div>
 
               {/* Profile Attributes */}
-              <div className="grid grid-cols-2 gap-3 p-4 rounded-xl border border-wms-border-subtle">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 sm:p-4 rounded-xl border border-wms-border-subtle">
                 <div>
                   <div className="text-[10px] text-slate-500">Asset No. / Legacy Code</div>
                   <div className="font-mono font-semibold">
@@ -1167,7 +1171,7 @@ export const AssetsPage: React.FC<AssetsPageProps> = ({ excludeFleet = false }) 
                 {!drawerAsset.attachments || drawerAsset.attachments.length === 0 ? (
                   <p className="text-slate-500">No photos, invoices, or compliance certificates attached yet.</p>
                 ) : (
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     {drawerAsset.attachments.map((att) => (
                       <div
                         key={att.id}
@@ -1215,7 +1219,7 @@ export const AssetsPage: React.FC<AssetsPageProps> = ({ excludeFleet = false }) 
       >
         {drawerAsset && drawerDep && (
           <form onSubmit={handleConfirmDisposal} className="space-y-3 text-xs">
-            <div className="p-3 rounded-lg bg-slate-50 dark:bg-white/5 border border-wms-border-subtle grid grid-cols-2 gap-2">
+            <div className="p-3 rounded-lg bg-slate-50 dark:bg-white/5 border border-wms-border-subtle grid grid-cols-1 sm:grid-cols-2 gap-2">
               <div><span className="text-slate-500">Current NBV:</span> <strong className="font-mono">{formatSar(drawerDep.netBookValue)}</strong></div>
               <div>
                 <span className="text-slate-500">Gain / Loss:</span>{' '}
@@ -1256,17 +1260,24 @@ export const AssetsPage: React.FC<AssetsPageProps> = ({ excludeFleet = false }) 
               docTitleAr="شهادة إتلاف واستبعاد أصل"
               docNumber={`DSP-${dispCert.asset.asset_code}`}
               docDate={new Date().toISOString().slice(0, 10)}
-              meta={[
-                { label: 'Asset Code', value: dispCert.asset.asset_code },
-                { label: 'Category', value: dispCert.asset.category },
+              statusLabel="DISPOSED"
+              summaryBar={[
+                { label: 'Original Cost', value: formatSar(dispCert.asset.cost) },
                 { label: 'NBV at Disposal', value: formatSar(dispCert.nbv) },
-                { label: 'Gain / Loss', value: formatSar(dispCert.proceeds - dispCert.nbv) },
+                { label: 'Proceeds', value: formatSar(dispCert.proceeds) },
+                { label: 'Gain / (Loss)', value: formatSar(dispCert.proceeds - dispCert.nbv) },
+              ]}
+              meta={[
+                { label: 'Asset Code / رمز الأصل', value: dispCert.asset.asset_code },
+                { label: 'Category / الفئة', value: dispCert.asset.category },
+                { label: 'Serial / Ref', value: dispCert.asset.serial_no || dispCert.asset.old_code || '—' },
+                { label: 'Disposal Reason', value: dispCert.reason },
               ]}
               columns={[
-                { header: 'Asset Code' },
-                { header: 'Description' },
-                { header: 'Disposal Reason' },
-                { header: 'Proceeds (SAR)', align: 'end' },
+                { header: 'Asset Code', headerAr: 'رمز الأصل' },
+                { header: 'Description', headerAr: 'الوصف' },
+                { header: 'Disposal Reason', headerAr: 'سبب الاستبعاد' },
+                { header: 'Proceeds (SAR)', headerAr: 'قيمة البيع', align: 'end' },
               ]}
               rows={[
                 [
@@ -1276,9 +1287,13 @@ export const AssetsPage: React.FC<AssetsPageProps> = ({ excludeFleet = false }) 
                   <span key="p" className="font-mono font-bold">{formatSar(dispCert.proceeds)}</span>,
                 ],
               ]}
-              preparedBy={currentUser.fullName}
-              approvedBy="Finance & Operations Director"
-              receiverName="Disposal Committee"
+              signatureBlocks={[
+                { role: 'Prepared By', roleAr: 'أعده', name: currentUser.fullName },
+                { role: 'Disposal Committee', roleAr: 'لجنة الاستبعاد', name: 'Operations & Asset Control' },
+                { role: 'Approved By', roleAr: 'اعتمده', name: 'Finance Director', showStamp: true },
+              ]}
+              printedBy={currentUser.fullName}
+              termsText="Asset has been permanently derecognized from the active Fixed Asset Register in accordance with company capitalization and disposal policy."
             />
             <div className="flex justify-end no-print">
               <button

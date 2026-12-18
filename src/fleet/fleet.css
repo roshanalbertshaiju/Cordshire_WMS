@@ -185,8 +185,95 @@
 
 .split-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
   gap: 20px;
+}
+
+.fleet-resp-grid-2,
+.fleet-resp-grid-2-wide,
+.fleet-resp-grid-2-alt,
+.fleet-resp-grid-2-right,
+.fleet-resp-grid-2-31,
+.fleet-resp-grid-3,
+.fleet-resp-grid-3-auto,
+.fleet-resp-grid-4 {
+  display: grid;
+  gap: 10px;
+}
+
+.fleet-resp-grid-2 {
+  grid-template-columns: 1fr 1fr;
+}
+
+.fleet-resp-grid-2-wide {
+  grid-template-columns: 1.4fr 1fr;
+}
+
+.fleet-resp-grid-2-alt {
+  grid-template-columns: 1.15fr 1fr;
+}
+
+.fleet-resp-grid-2-right {
+  grid-template-columns: 1fr 1.2fr;
+}
+
+.fleet-resp-grid-2-31 {
+  grid-template-columns: 3fr 1fr;
+}
+
+.fleet-resp-grid-3 {
+  grid-template-columns: 1fr 1fr 1fr;
+}
+
+.fleet-resp-grid-3-auto {
+  grid-template-columns: 1.4fr 1fr auto;
+}
+
+.fleet-resp-grid-4 {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+@media screen and (max-width: 639px) {
+  .fleet-resp-grid-2,
+  .fleet-resp-grid-2-wide,
+  .fleet-resp-grid-2-alt,
+  .fleet-resp-grid-2-right,
+  .fleet-resp-grid-2-31,
+  .fleet-resp-grid-3,
+  .fleet-resp-grid-3-auto {
+    grid-template-columns: 1fr !important;
+  }
+
+  .fleet-resp-grid-4 {
+    grid-template-columns: 1fr 1fr !important;
+  }
+
+  .split-grid {
+    gap: 14px;
+  }
+
+  .tab-scroll-chevron {
+    display: none !important;
+  }
+
+  .gatepass-printable-card {
+    padding: 12px !important;
+    border-radius: 12px !important;
+    overflow-x: auto !important;
+  }
+
+  .gatepass-sheet {
+    padding: 16px !important;
+    min-width: 580px;
+  }
+
+  .dealer-bill-printable-area {
+    overflow-x: auto !important;
+  }
+
+  .a4-print-sheet {
+    overflow-x: auto !important;
+  }
 }
 
 .tab-scroll-shell {

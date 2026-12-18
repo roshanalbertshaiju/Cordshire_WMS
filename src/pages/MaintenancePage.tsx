@@ -490,7 +490,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({ forcedTab, exc
             <label className="block font-semibold mb-1">Asset (Search all 1,689+ assets) *</label>
             <AssetCombobox value={woAssetId} onChange={setWoAssetId} />
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="fleet-form-label">Order Type</label>
               <select value={woType} onChange={(e) => setWoType(e.target.value as MaintenanceOrder['order_type'])} className="glass-select">
@@ -534,7 +534,7 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({ forcedTab, exc
         maxWidthClass="max-w-xl"
       >
         <form onSubmit={handleCompleteWo} className="space-y-3 text-xs">
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block font-semibold mb-1">External Parts Cost (SAR)</label>
               <input type="number" step="0.01" value={partsCost} onChange={(e) => setPartsCost(e.target.value)} className="glass-input w-full" />

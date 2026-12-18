@@ -3,6 +3,7 @@ import { X, Printer, FileText, ShieldCheck } from 'lucide-react';
 import { roundHalalas } from '../utils/taxCalculator.js';
 import { amountInWordsSar, fmtMoney, fmtQty, fmtDocDate } from '../utils/poPrintFormat.js';
 import { generateQrSvg } from '../utils/zatcaHelper.js';
+import { COMPANY_PROFILE } from '../../config/companyProfile';
 import {
   normalizeBillItems,
   PAYMENT_TYPE_MAP
@@ -33,9 +34,9 @@ export default function DealerMaintenanceBillModal({
   const dealerPhone = maintenance.dealer_phone || '—';
   const dealerAddress = maintenance.dealer_address || '—';
 
-  const customerName = companyProfile.company_name || companyProfile.companyName || 'STRATEGIC STRUCTURES COMPANY';
-  const customerVat = companyProfile.vatNumber || companyProfile.vat_number || '—';
-  const customerAddress = companyProfile.national_address || companyProfile.nationalAddress || '';
+  const customerName = companyProfile.company_name || companyProfile.companyName || COMPANY_PROFILE.nameEn;
+  const customerVat = companyProfile.vatNumber || companyProfile.vat_number || COMPANY_PROFILE.vatNumber;
+  const customerAddress = companyProfile.national_address || companyProfile.nationalAddress || COMPANY_PROFILE.addressEn;
 
   const taxRate = maintenance.tax_rate != null ? Number(maintenance.tax_rate) : 15;
   const subtotal = maintenance.subtotal_amount != null

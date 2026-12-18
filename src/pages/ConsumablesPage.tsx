@@ -23,7 +23,7 @@ import { DataTable, Column } from '../components/common/DataTable';
 import { StatusBadge } from '../components/common/StatusBadge';
 import { Modal } from '../components/common/Modal';
 import { GovernanceBanner } from '../components/common/GovernanceBanner';
-import { A4DocumentSheet } from '../components/documents/A4DocumentSheet';
+import { StoreDocumentPrintModal, type PrintableStoreDoc } from '../components/stores/StoreModals';
 import { formatSar } from '../lib/depreciation';
 import { BinType, ConsumableCategory, ConsumableItem, GoodsReceiptNote, MaterialIssueRequest, Supplier } from '../types/assetHub';
 
@@ -110,8 +110,8 @@ export const ConsumablesPage: React.FC<ConsumablesPageProps> = ({ forcedTab, emb
   const [skuTrackLots, setSkuTrackLots] = useState(false);
   const [skuTrackExpiry, setSkuTrackExpiry] = useState(false);
 
-  // Print Slip Modal
-  const [printSlip, setPrintSlip] = useState<{ kind: 'GRN' | 'MIR'; doc: GoodsReceiptNote | MaterialIssueRequest } | null>(null);
+  // Print Slip Modal (shared commercial template)
+  const [printSlip, setPrintSlip] = useState<PrintableStoreDoc | null>(null);
 
   const openRestockFor = (itemId: string, warehouseId: string) => {
     const item = data.consumableItems.find((i) => i.id === itemId);
@@ -574,7 +574,7 @@ export const ConsumablesPage: React.FC<ConsumablesPageProps> = ({ forcedTab, emb
           )}
           <button
             type="button"
-            onClick={() => setPrintSlip({ kind: 'GRN', doc: g })}
+            onClick={() => setPrintSlip({ kind: 'GRN', data: g })}
             className="px-2 py-1 rounded border border-wms-border-subtle flex items-center gap-1"
           >
             <Printer size={11} /> Slip
@@ -659,7 +659,7 @@ export const ConsumablesPage: React.FC<ConsumablesPageProps> = ({ forcedTab, emb
             )}
             <button
               type="button"
-              onClick={() => setPrintSlip({ kind: 'MIR', doc: m })}
+              onClick={() => setPrintSlip({ kind: 'MIR', data: m })}
               className="px-2 py-1 rounded border border-wms-border-subtle flex items-center gap-1"
             >
               <Printer size={11} /> Slip
@@ -804,7 +804,7 @@ export const ConsumablesPage: React.FC<ConsumablesPageProps> = ({ forcedTab, emb
               </select>
             </div>
           )}
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block font-semibold mb-1">Supplier *</label>
               <select value={grnSupplier} onChange={(e) => setGrnSupplier(e.target.value)} className="glass-input w-full">
@@ -822,7 +822,7 @@ export const ConsumablesPage: React.FC<ConsumablesPageProps> = ({ forcedTab, emb
               </select>
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block font-semibold mb-1">PO Number</label>
               <input value={grnPo} onChange={(e) => setGrnPo(e.target.value)} className="glass-input w-full" />
@@ -905,7 +905,7 @@ export const ConsumablesPage: React.FC<ConsumablesPageProps> = ({ forcedTab, emb
                     </button>
                   </div>
                   {(needsLot || needsExp) && (
-                    <div className="grid grid-cols-2 gap-2 pl-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:pl-2">
                       {needsLot && (
                         <input
                           value={line.lotNumber || ''}
@@ -935,7 +935,7 @@ export const ConsumablesPage: React.FC<ConsumablesPageProps> = ({ forcedTab, emb
                 </div>
               );
             })}
-            <div className="pt-2 border-t border-wms-border-subtle flex justify-end gap-4 font-mono text-[11px]">
+            <div className="pt-2 border-t border-wms-border-subtle flex flex-wrap justify-end gap-x-4 gap-y-1 font-mono text-[11px]">
               <span>Subtotal: <strong>{formatSar(grnSubtotal)}</strong></span>
               <span>VAT (15%): <strong>{formatSar(grnSubtotal * 0.15)}</strong></span>
               <span className="text-emerald-600 dark:text-emerald-400">Total: <strong>{formatSar(grnSubtotal * 1.15)}</strong></span>
@@ -952,7 +952,7 @@ export const ConsumablesPage: React.FC<ConsumablesPageProps> = ({ forcedTab, emb
       {/* Multi-Line MIR Modal */}
       <Modal open={mirOpen} onClose={() => setMirOpen(false)} title="New Multi-Line Material Issue Request (MIR)" maxWidthClass="max-w-2xl">
         <form onSubmit={handleCreateMir} className="space-y-3 text-xs">
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label className="block font-semibold mb-1">Issuing Site *</label>
               <select value={mirWh} onChange={(e) => setMirWh(e.target.value)} className="glass-input w-full">
@@ -1041,7 +1041,7 @@ export const ConsumablesPage: React.FC<ConsumablesPageProps> = ({ forcedTab, emb
         maxWidthClass="max-w-lg"
       >
         <form onSubmit={handleSaveSku} className="space-y-3 text-xs">
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block font-semibold mb-1">SKU Code *</label>
               <input
@@ -1068,7 +1068,7 @@ export const ConsumablesPage: React.FC<ConsumablesPageProps> = ({ forcedTab, emb
               </select>
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block font-semibold mb-1">Name (English) *</label>
               <input required value={skuName} onChange={(e) => setSkuName(e.target.value)} className="glass-input w-full" />
@@ -1078,7 +1078,7 @@ export const ConsumablesPage: React.FC<ConsumablesPageProps> = ({ forcedTab, emb
               <input value={skuNameAr} onChange={(e) => setSkuNameAr(e.target.value)} className="glass-input w-full" />
             </div>
           </div>
-          <div className="grid grid-cols-4 gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             <div>
               <label className="block font-semibold mb-1">Unit</label>
               <input value={skuUnit} onChange={(e) => setSkuUnit(e.target.value)} className="glass-input w-full" />
@@ -1096,7 +1096,7 @@ export const ConsumablesPage: React.FC<ConsumablesPageProps> = ({ forcedTab, emb
               <input type="number" min={1} value={skuMoq} onChange={(e) => setSkuMoq(Number(e.target.value))} className="glass-input w-full" />
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-3 items-end">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:items-end">
             <div>
               <label className="block font-semibold mb-1">Preferred Supplier</label>
               <select value={skuSupplier} onChange={(e) => setSkuSupplier(e.target.value)} className="glass-select">
@@ -1152,7 +1152,7 @@ export const ConsumablesPage: React.FC<ConsumablesPageProps> = ({ forcedTab, emb
             <label className="block font-semibold mb-1">Supplier Name *</label>
             <input required value={supName} onChange={(e) => setSupName(e.target.value)} className="glass-input w-full" />
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block font-semibold mb-1">City</label>
               <input value={supCity} onChange={(e) => setSupCity(e.target.value)} className="glass-input w-full" />
@@ -1173,98 +1173,11 @@ export const ConsumablesPage: React.FC<ConsumablesPageProps> = ({ forcedTab, emb
         </form>
       </Modal>
 
-      {/* Printable A4 GRN / MIR Slip Modal */}
-      <Modal
-        open={Boolean(printSlip)}
+      {/* Printable A4 GRN / MIR Slip Modal (shared commercial template) */}
+      <StoreDocumentPrintModal
+        doc={printSlip}
         onClose={() => setPrintSlip(null)}
-        title={printSlip ? `${printSlip.kind} Document Preview` : ''}
-        maxWidthClass="max-w-3xl"
-      >
-        {printSlip && (
-          <div className="space-y-4 text-xs">
-            {printSlip.kind === 'GRN' ? (
-              (() => {
-                const g = printSlip.doc as GoodsReceiptNote;
-                return (
-                  <A4DocumentSheet
-                    docTitleEn="Goods Receipt Note (GRN)"
-                    docTitleAr="سند استلام بضاعة"
-                    docNumber={g.grn_no}
-                    docDate={g.received_date}
-                    meta={[
-                      { label: 'Supplier', value: supMap.get(g.supplier_id)?.name || g.supplier_id },
-                      { label: 'Receiving Site', value: whMap.get(g.warehouse_id)?.code || 'HQ' },
-                      { label: 'PO Reference', value: g.po_no || '—' },
-                      { label: 'Invoice No.', value: g.invoice_no || '—' },
-                    ]}
-                    columns={[
-                      { header: 'SKU' },
-                      { header: 'Item Description' },
-                      { header: 'Qty', align: 'end' },
-                      { header: 'Unit Cost', align: 'end' },
-                      { header: 'Line Total', align: 'end' },
-                    ]}
-                    rows={g.lines.map((l) => [
-                      <span key="s" className="font-mono font-bold text-orange-600">{l.sku}</span>,
-                      l.item_name,
-                      <span key="q" className="font-mono font-bold">{l.quantity}</span>,
-                      <span key="u" className="font-mono">{formatSar(l.unit_cost)}</span>,
-                      <span key="t" className="font-mono font-bold">{formatSar(l.quantity * l.unit_cost)}</span>,
-                    ])}
-                    subtotalSar={g.subtotal_amount ?? g.total_amount}
-                    includeVat
-                    preparedBy={g.received_by}
-                    approvedBy="Warehouse Manager"
-                    receiverName={g.received_by}
-                    remarks={g.notes}
-                  />
-                );
-              })()
-            ) : (
-              (() => {
-                const m = printSlip.doc as MaterialIssueRequest;
-                return (
-                  <A4DocumentSheet
-                    docTitleEn="Material Issue Request (MIR)"
-                    docTitleAr="طلب صرف مواد"
-                    docNumber={m.mir_no}
-                    docDate={m.requested_at.slice(0, 10)}
-                    meta={[
-                      { label: 'Issuing Site', value: whMap.get(m.warehouse_id)?.code || 'HQ' },
-                      { label: 'Department', value: m.department_name },
-                      { label: 'Project Ref', value: m.project_ref },
-                      { label: 'Status', value: m.status.toUpperCase() },
-                    ]}
-                    columns={[
-                      { header: 'SKU' },
-                      { header: 'Item Description' },
-                      { header: 'Issued Qty', align: 'end' },
-                    ]}
-                    rows={m.lines.map((l) => [
-                      <span key="s" className="font-mono font-bold text-orange-600">{l.sku}</span>,
-                      l.item_name,
-                      <span key="q" className="font-mono font-bold">{l.quantity}</span>,
-                    ])}
-                    preparedBy={m.requested_by}
-                    approvedBy="Site Engineer / Manager"
-                    receiverName={m.issued_by || m.requested_by}
-                    remarks={m.notes}
-                  />
-                );
-              })()
-            )}
-            <div className="flex justify-end no-print">
-              <button
-                type="button"
-                onClick={() => window.print()}
-                className="glass-button"
-              >
-                <Printer size={14} /> {t('print')}
-              </button>
-            </div>
-          </div>
-        )}
-      </Modal>
+      />
     </div>
   );
 };

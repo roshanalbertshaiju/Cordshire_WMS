@@ -1,6 +1,8 @@
 import React from 'react';
 import { X, Printer, ShieldCheck, Truck, MapPin, User, FileText, CheckCircle2, AlertTriangle, AlertCircle, Calendar, Clock } from 'lucide-react';
 import logoImg from '../assets/logo.png';
+import { COMPANY_PROFILE } from '../../config/companyProfile';
+import { QrCodeSvg } from '../../components/documents/QrCodeSvg';
 
 export default function EquipmentGatePassModal({ transfer, equipment, onClose, companyProfile = {} }) {
   if (!transfer) return null;
@@ -10,9 +12,9 @@ export default function EquipmentGatePassModal({ transfer, equipment, onClose, c
   };
 
   const matchedEq = equipment || {};
-  const companyName = companyProfile.company_name || companyProfile.companyName || 'Strategic Structures Company (SSC)';
-  const companyCr = companyProfile.crNumber || companyProfile.cr_number || '1010892341';
-  const companyVat = companyProfile.vatNumber || companyProfile.vat_number || '310482910400003';
+  const companyName = companyProfile.company_name || companyProfile.companyName || COMPANY_PROFILE.nameEn;
+  const companyCr = companyProfile.crNumber || companyProfile.cr_number || COMPANY_PROFILE.crNumber;
+  const companyVat = companyProfile.vatNumber || companyProfile.vat_number || COMPANY_PROFILE.vatNumber;
   const passDate = transfer.timestamp ? transfer.timestamp.split('T')[0] : new Date().toISOString().split('T')[0];
   const passTime = transfer.timestamp && transfer.timestamp.includes('T')
     ? transfer.timestamp.split('T')[1].substring(0, 5)
@@ -104,11 +106,14 @@ export default function EquipmentGatePassModal({ transfer, equipment, onClose, c
                 </p>
               </div>
             </div>
-            <div style={{ textAlign: 'right' }}>
-              <div style={styles.badgePass}>SECURITY GATE CLEARANCE</div>
-              <p style={{ margin: '4px 0 0 0', fontSize: '12px', fontWeight: '700', color: '#0f172a', fontFamily: 'monospace' }}>
-                REF: {transfer.gate_pass_ref || `GP-${transfer.id || '2026'}`}
-              </p>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <div style={{ textAlign: 'right' }}>
+                <div style={styles.badgePass}>SECURITY GATE CLEARANCE</div>
+                <p style={{ margin: '4px 0 0 0', fontSize: '12px', fontWeight: '700', color: '#0f172a', fontFamily: 'monospace' }}>
+                  REF: {transfer.gate_pass_ref || `GP-${transfer.id || '2026'}`}
+                </p>
+              </div>
+              <QrCodeSvg value={`EQ-GATEPASS|${transfer.gate_pass_ref || transfer.id || '2026'}|${matchedEq.asset_id || matchedEq.plate_number || 'FLEET'}`} size={54} />
             </div>
           </div>
 

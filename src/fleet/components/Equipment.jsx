@@ -79,6 +79,7 @@ import {
 } from '../utils/docExpiryUtils.js';
 import EquipmentGatePassModal from './EquipmentGatePassModal';
 import DealerMaintenanceBillModal from './DealerMaintenanceBillModal';
+import VehicleCustodySlipModal from './VehicleCustodySlipModal';
 import { EmptyTableRow } from './ui/StatusStates';
 import { formatMonth } from '../utils/formatDate';
 import { amountInWordsSar, fmtMoney } from '../utils/poPrintFormat.js';
@@ -3238,7 +3239,7 @@ export default function Equipment({ initialTab, scope = 'assets' }) {
                 Moroor & Tamm statutory action matrix: title transfers, MVPI pre-inspection repairs, lost plate replacement, and renewal budget allocation.
               </p>
             </div>
-            <div style={{ display: 'flex', gap: '10px' }}>
+            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
               <button onClick={handleExportRegularization} style={styles.exportBtn}>
                 <Download size={14} /> Export Matrix CSV
               </button>
@@ -5917,7 +5918,7 @@ export default function Equipment({ initialTab, scope = 'assets' }) {
                     <label style={styles.label}>Legal Titleholder / Owner Name</label>
                     <input
                       type="text"
-                      placeholder="e.g. Strategic Structures Co. / Al Rajhi Bank / Natural Person"
+                      placeholder="e.g. XYZ Company / Bank / Natural Person"
                       value={eqLegalOwnerName}
                       onChange={(e) => setEqLegalOwnerName(e.target.value)}
                       className="glass-input"
@@ -7081,7 +7082,7 @@ export default function Equipment({ initialTab, scope = 'assets' }) {
         const lumpVat = roundHalalas(lumpGross - lumpNet);
         const previewCost = hasBillItems ? billTotals.gross_total : lumpGross;
         const lockStyle = editingMaintFinancialLocked ? { opacity: 0.72, cursor: 'not-allowed' } : undefined;
-        const customerName = companyProfile?.company_name || companyProfile?.companyName || 'STRATEGIC STRUCTURES COMPANY';
+        const customerName = companyProfile?.company_name || companyProfile?.companyName || 'XYZ Company';
         const customerVat = companyProfile?.vatNumber || companyProfile?.vat_number || '—';
 
         return (
@@ -7192,7 +7193,7 @@ export default function Equipment({ initialTab, scope = 'assets' }) {
                   </datalist>
 
                   {/* Workshop 1 */}
-                  <div style={{ display: 'grid', gridTemplateColumns: '1.4fr 1fr', gap: '10px' }}>
+                  <div className="fleet-resp-grid-2-wide">
                     <div style={styles.formGroup}>
                       <label style={styles.label}>Workshop / Dealer / Technician *</label>
                       <input
@@ -7251,7 +7252,7 @@ export default function Equipment({ initialTab, scope = 'assets' }) {
                       </button>
                     </div>
                   ) : (
-                    <div style={{ display: 'grid', gridTemplateColumns: '1.4fr 1fr auto', gap: '10px', alignItems: 'end' }}>
+                    <div className="fleet-resp-grid-3-auto" style={{ alignItems: 'end' }}>
                       <div style={styles.formGroup}>
                         <label style={styles.label}>2nd Workshop / Vendor</label>
                         <input
@@ -7302,7 +7303,7 @@ export default function Equipment({ initialTab, scope = 'assets' }) {
                   )}
 
                   {/* Invoice / Date / Status */}
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '10px' }}>
+                  <div className="fleet-resp-grid-3">
                     <div style={styles.formGroup}>
                       <label style={styles.label}>Dealer Invoice No.</label>
                       <input
@@ -7376,7 +7377,7 @@ export default function Equipment({ initialTab, scope = 'assets' }) {
 
                     {showDealerTaxDetails && (
                       <div style={{ marginTop: '10px', paddingTop: '10px', borderTop: '1px solid var(--border-light)', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '10px' }}>
+                        <div className="fleet-resp-grid-3">
                           <div style={styles.formGroup}>
                             <label style={styles.label}>Dealer VAT Reg No.</label>
                             <input
@@ -7963,7 +7964,7 @@ export default function Equipment({ initialTab, scope = 'assets' }) {
                             </div>
 
                             {item.category === 'battery' ? (
-                              <div style={{ display: 'grid', gridTemplateColumns: '1.15fr 1fr', gap: '10px' }}>
+                              <div className="fleet-resp-grid-2-alt">
                                 <div style={{ minWidth: 0 }}>
                                   <label style={fieldLabelStyle}>Action / Status</label>
                                   <select
@@ -8011,7 +8012,7 @@ export default function Equipment({ initialTab, scope = 'assets' }) {
                                 </div>
                               </div>
                             ) : item.category === 'brakes' ? (
-                              <div style={{ display: 'grid', gridTemplateColumns: '1.15fr 1fr', gap: '10px' }}>
+                              <div className="fleet-resp-grid-2-alt">
                                 <div style={{ minWidth: 0 }}>
                                   <label style={fieldLabelStyle}>Action / Status</label>
                                   <select
@@ -8062,7 +8063,7 @@ export default function Equipment({ initialTab, scope = 'assets' }) {
                                 </div>
                               </div>
                             ) : item.category === 'oil' ? (
-                              <div style={{ display: 'grid', gridTemplateColumns: '1.15fr 1fr', gap: '10px', alignItems: 'end' }}>
+                              <div className="fleet-resp-grid-2-alt" style={{ alignItems: 'end' }}>
                                 <div style={{ minWidth: 0 }}>
                                   <label style={fieldLabelStyle}>Action / Status</label>
                                   <select
@@ -8123,7 +8124,7 @@ export default function Equipment({ initialTab, scope = 'assets' }) {
                                 </div>
                               </div>
                             ) : (
-                              <div style={{ display: 'grid', gridTemplateColumns: '1.15fr 1fr', gap: '10px' }}>
+                              <div className="fleet-resp-grid-2-alt">
                                 <div style={{ minWidth: 0 }}>
                                   <label style={fieldLabelStyle}>Component / Work Name</label>
                                   <input
@@ -8820,7 +8821,7 @@ export default function Equipment({ initialTab, scope = 'assets' }) {
                 <div style={{ fontSize: '11px', fontWeight: '700', color: 'var(--accent-orange)', textTransform: 'uppercase', marginBottom: '8px' }}>
                   Safety & Vehicle Accessories Checklist
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                <div className="fleet-resp-grid-2" style={{ gap: '8px' }}>
                   <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', cursor: 'pointer' }}>
                     <input
                       type="checkbox"
@@ -8918,196 +8919,10 @@ export default function Equipment({ initialTab, scope = 'assets' }) {
 
       {/* ─── MODAL: OFFICIAL PRINTABLE CUSTODY CLEARANCE SLIP ─── */}
       {showCustodySlipModal && viewingCustodySlip && (
-        <div style={styles.modalOverlay}>
-          <div
-            className="glass-panel"
-            style={{
-              ...styles.modalCard,
-              maxWidth: '750px',
-              background: 'var(--bg-surface)',
-              border: '1px solid rgba(249, 115, 22, 0.35)',
-              color: 'var(--text-primary)'
-            }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--border-light)', paddingBottom: '10px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <Printer size={18} style={{ color: 'var(--accent-orange)' }} />
-                <span style={{ fontSize: '14px', fontWeight: '800', letterSpacing: '0.04em' }}>
-                  OFFICIAL VEHICLE CUSTODY SLIP
-                </span>
-              </div>
-              <button onClick={() => setShowCustodySlipModal(false)} style={styles.closeBtn}><X size={18} /></button>
-            </div>
-
-            {/* Printable Document Box */}
-            <div id="printable-custody-slip" style={{
-              background: '#ffffff',
-              color: '#0f172a',
-              borderRadius: '8px',
-              padding: '24px',
-              marginTop: '14px',
-              fontFamily: 'system-ui, -apple-system, sans-serif'
-            }}>
-              {/* Slip Header */}
-              <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '2px solid #0f172a', paddingBottom: '12px', marginBottom: '14px' }}>
-                <div>
-                  <div style={{ fontSize: '14px', fontWeight: '800', color: '#0f172a' }}>
-                    SAUDI SPECIALIZED CONSTRUCTION CO.
-                  </div>
-                  <div style={{ fontSize: '10px', color: '#64748b', marginTop: '2px' }}>
-                    FLEET LOGISTICS & TAMM TRANSPORT PROTOCOL
-                  </div>
-                </div>
-                <div style={{ textAlign: 'right' }}>
-                  <div style={{
-                    display: 'inline-block',
-                    background: viewingCustodySlip.handover_type === 'HANDOVER' ? '#0284c7' : '#ea580c',
-                    color: '#ffffff',
-                    fontWeight: '800',
-                    fontSize: '11px',
-                    padding: '4px 10px',
-                    borderRadius: '4px'
-                  }}>
-                    {viewingCustodySlip.handover_type === 'HANDOVER' ? 'CUSTODY DISPATCH' : 'CUSTODY RETURN'}
-                  </div>
-                  <div style={{ fontSize: '11px', fontWeight: '700', color: '#0f172a', marginTop: '6px' }}>
-                    Ref: {formatEquipmentLogRef('CUST', viewingCustodySlip.id)}
-                  </div>
-                  <div style={{ fontSize: '10px', color: '#64748b' }}>
-                    Date: {viewingCustodySlip.handover_date ? viewingCustodySlip.handover_date.split('T')[0] : new Date().toISOString().split('T')[0]}
-                  </div>
-                </div>
-              </div>
-
-              {/* Vehicle Particulars Table */}
-              <div style={{ marginBottom: '12px' }}>
-                <div style={{ fontSize: '11px', fontWeight: '800', color: '#0f172a', textTransform: 'uppercase', marginBottom: '4px', borderBottom: '1px solid #cbd5e1', paddingBottom: '2px' }}>
-                  1. Vehicle Information
-                </div>
-                <table style={{ width: '100%', fontSize: '11px', borderCollapse: 'collapse' }}>
-                  <tbody>
-                    <tr>
-                      <td style={{ padding: '4px 8px', color: '#64748b', width: '25%' }}>Asset Code / Name:</td>
-                      <td style={{ padding: '4px 8px', fontWeight: '700', width: '25%' }}>{viewingCustodySlip.asset_id || '—'} / {viewingCustodySlip.equipment_name}</td>
-                      <td style={{ padding: '4px 8px', color: '#64748b', width: '25%' }}>Saudi Plate Number:</td>
-                      <td style={{ padding: '4px 8px', fontWeight: '800', color: '#0284c7', width: '25%' }}>{viewingCustodySlip.plate_number || 'N/A'}</td>
-                    </tr>
-                    <tr>
-                      <td style={{ padding: '4px 8px', color: '#64748b' }}>Odometer Reading:</td>
-                      <td style={{ padding: '4px 8px', fontWeight: '700' }}>{Number(viewingCustodySlip.odometer_km || 0).toLocaleString()} KM</td>
-                      <td style={{ padding: '4px 8px', color: '#64748b' }}>Fuel Gauge Level:</td>
-                      <td style={{ padding: '4px 8px', fontWeight: '700' }}>{viewingCustodySlip.fuel_level || 'FULL'}</td>
-                    </tr>
-                    <tr>
-                      <td style={{ padding: '4px 8px', color: '#64748b' }}>Cleanliness:</td>
-                      <td style={{ padding: '4px 8px', fontWeight: '700' }}>{viewingCustodySlip.cleanliness_status || 'Clean'}</td>
-                      <td style={{ padding: '4px 8px', color: '#64748b' }}>Operating Location:</td>
-                      <td style={{ padding: '4px 8px', fontWeight: '700' }}>{viewingCustodySlip.project_name || 'Central Fleet'}</td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-
-              {/* Parties Table */}
-              <div style={{ marginBottom: '12px' }}>
-                <div style={{ fontSize: '11px', fontWeight: '800', color: '#0f172a', textTransform: 'uppercase', marginBottom: '4px', borderBottom: '1px solid #cbd5e1', paddingBottom: '2px' }}>
-                  2. Dispatch & Recipient Details
-                </div>
-                <table style={{ width: '100%', fontSize: '11px', borderCollapse: 'collapse' }}>
-                  <tbody>
-                    <tr>
-                      <td style={{ padding: '4px 8px', color: '#64748b', width: '25%' }}>Dispatcher / Officer:</td>
-                      <td style={{ padding: '4px 8px', fontWeight: '700', width: '25%' }}>{viewingCustodySlip.dispatcher_name || 'Fleet Supervisor'}</td>
-                      <td style={{ padding: '4px 8px', color: '#64748b', width: '25%' }}>Recipient / Driver:</td>
-                      <td style={{ padding: '4px 8px', fontWeight: '700', width: '25%' }}>{viewingCustodySlip.recipient_name}</td>
-                    </tr>
-                    <tr>
-                      <td style={{ padding: '4px 8px', color: '#64748b' }}>Designation / Role:</td>
-                      <td style={{ padding: '4px 8px', fontWeight: '700' }}>Fleet Operations</td>
-                      <td style={{ padding: '4px 8px', color: '#64748b' }}>National ID / Iqama:</td>
-                      <td style={{ padding: '4px 8px', fontWeight: '800', fontFamily: 'monospace' }}>{viewingCustodySlip.recipient_iqama}</td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-
-              {/* Safety Checklist */}
-              <div style={{ marginBottom: '12px' }}>
-                <div style={{ fontSize: '11px', fontWeight: '800', color: '#0f172a', textTransform: 'uppercase', marginBottom: '4px', borderBottom: '1px solid #cbd5e1', paddingBottom: '2px' }}>
-                  3. Safety & Emergency Equipment
-                </div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '6px', fontSize: '10px', background: '#f8fafc', padding: '8px', borderRadius: '4px' }}>
-                  <div style={{ color: viewingCustodySlip.spare_tire ? '#059669' : '#dc2626', fontWeight: '700' }}>
-                    {viewingCustodySlip.spare_tire ? '✓ Spare Tire' : '✗ No Spare Tire'}
-                  </div>
-                  <div style={{ color: viewingCustodySlip.tools_and_jack ? '#059669' : '#dc2626', fontWeight: '700' }}>
-                    {viewingCustodySlip.tools_and_jack ? '✓ Jack & Tools' : '✗ No Jack'}
-                  </div>
-                  <div style={{ color: viewingCustodySlip.fire_extinguisher ? '#059669' : '#dc2626', fontWeight: '700' }}>
-                    {viewingCustodySlip.fire_extinguisher ? '✓ Fire Extinguisher' : '✗ Extinguisher Expired'}
-                  </div>
-                  <div style={{ color: viewingCustodySlip.first_aid_kit ? '#059669' : '#dc2626', fontWeight: '700' }}>
-                    {viewingCustodySlip.first_aid_kit ? '✓ First Aid Kit' : '✗ No First Aid'}
-                  </div>
-                </div>
-              </div>
-
-              {/* Body Condition Notes */}
-              <div style={{ marginBottom: '14px' }}>
-                <div style={{ fontSize: '11px', fontWeight: '800', color: '#0f172a', textTransform: 'uppercase', marginBottom: '2px' }}>
-                  4. Body Condition & Existing Remarks
-                </div>
-                <div style={{ fontSize: '10px', background: '#f8fafc', padding: '6px 8px', borderRadius: '4px', color: '#334155', minHeight: '32px' }}>
-                  {viewingCustodySlip.body_condition_notes || 'Vehicle body inspected in sound working condition with no notable body damage.'}
-                </div>
-              </div>
-
-              {/* Declaration & Signatures */}
-              <div style={{ borderTop: '1px solid #cbd5e1', paddingTop: '10px' }}>
-                <div style={{ fontSize: '9px', color: '#64748b', textAlign: 'center', marginBottom: '12px' }}>
-                  I, the recipient named above, acknowledge receipt of the vehicle with all accessories and agree to maintain it and bear full responsibility for traffic violations under applicable laws.
-                </div>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
-                  <div style={{ border: '1px dashed #94a3b8', borderRadius: '6px', padding: '10px', textAlign: 'center' }}>
-                    <div style={{ fontSize: '10px', fontWeight: '700', color: '#475569' }}>
-                      DISPATCHED BY (Fleet Supervisor)
-                    </div>
-                    <div style={{ marginTop: '24px', fontSize: '10px', color: '#0f172a', fontWeight: '700' }}>
-                      {viewingCustodySlip.dispatcher_name || 'Fleet Supervisor'}
-                    </div>
-                    <div style={{ fontSize: '9px', color: '#94a3b8' }}>Signature & Stamp</div>
-                  </div>
-                  <div style={{ border: '1px dashed #94a3b8', borderRadius: '6px', padding: '10px', textAlign: 'center' }}>
-                    <div style={{ fontSize: '10px', fontWeight: '700', color: '#475569' }}>
-                      RECEIVED BY (Authorized Driver)
-                    </div>
-                    <div style={{ marginTop: '24px', fontSize: '10px', color: '#0f172a', fontWeight: '700' }}>
-                      {viewingCustodySlip.recipient_name} ({viewingCustodySlip.recipient_iqama})
-                    </div>
-                    <div style={{ fontSize: '9px', color: '#94a3b8' }}>Acknowledgment Signature</div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div style={styles.modalActions}>
-              <button
-                type="button"
-                onClick={() => {
-                  window.print();
-                }}
-                className="glass-button"
-                style={{ background: 'var(--accent-orange)' }}
-              >
-                <Printer size={15} /> Print Official Slip
-              </button>
-              <button type="button" onClick={() => setShowCustodySlipModal(false)} style={styles.cancelBtn}>
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
+        <VehicleCustodySlipModal
+          slip={viewingCustodySlip}
+          onClose={() => setShowCustodySlipModal(false)}
+        />
       )}
     </div>
   );
@@ -9216,7 +9031,8 @@ const styles = {
     display: 'flex',
     justifyContent: 'space-between',
     alignItems: 'center',
-    gap: '16px'
+    gap: '16px',
+    flexWrap: 'wrap'
   },
   panelTitle: {
     fontSize: '20px',
@@ -9350,7 +9166,8 @@ const styles = {
   filterBtns: {
     display: 'flex',
     gap: '8px',
-    alignItems: 'center'
+    alignItems: 'center',
+    flexWrap: 'wrap'
   },
   selectFilter: {
     background: 'var(--bg-surface)',
@@ -9463,8 +9280,9 @@ const styles = {
     border: '1px solid var(--border-light)',
     color: 'var(--text-secondary)',
     borderRadius: '4px',
-    padding: '1px 5px',
-    fontSize: '9px',
+    padding: '4px 8px',
+    minHeight: '28px',
+    fontSize: '11px',
     fontWeight: '700',
     cursor: 'pointer'
   },

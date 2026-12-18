@@ -22,7 +22,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
 }) => (
   <Modal open={open} onClose={onClose} title={title} maxWidthClass="max-w-md">
     <p className="text-sm text-[var(--text-secondary)] mb-5">{message}</p>
-    <div className="flex items-center justify-end gap-2.5 pt-3.5 border-t border-[var(--border-light)]">
+    <div className="flex flex-wrap items-center justify-end gap-2 sm:gap-2.5 pt-3.5 border-t border-[var(--border-light)]">
       <button
         type="button"
         onClick={onClose}

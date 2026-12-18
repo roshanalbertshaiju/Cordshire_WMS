@@ -6,6 +6,7 @@ import { useWarehouseScope } from '../context/WarehouseContext';
 import { useLanguage } from '../context/LanguageContext';
 import { PageHeader } from '../components/common/PageHeader';
 import { DataTable, Column } from '../components/common/DataTable';
+import { CompanyLetterhead } from '../components/documents/CompanyLetterhead';
 import { calculateDepreciation, formatSar } from '../lib/depreciation';
 
 export type ReportTab =
@@ -164,7 +165,18 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ forcedTab }) => {
   ];
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 report-print-root">
+      <div className="print-only mb-4">
+        <CompanyLetterhead
+          docTitleEn={`Asset Hub Report — ${tab.replace('_', ' ').toUpperCase()}`}
+          docTitleAr="تقرير إداري وتحليلي للأصول"
+          docNumber={`RPT-${tab.toUpperCase()}-${new Date().toISOString().slice(0, 10)}`}
+          docDate={new Date().toISOString().slice(0, 10)}
+          statusLabel="REPORT"
+          copyLabel="MANAGEMENT COPY"
+        />
+      </div>
+      <div className="no-print">
       <PageHeader
         icon={BarChart3}
         title={t('reportsTitle')}
@@ -188,6 +200,7 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ forcedTab }) => {
           </div>
         }
       />
+      </div>
 
       {!forcedTab && (
         <div className="flex flex-wrap gap-1.5 no-print">

@@ -326,20 +326,21 @@ export const CustodiansPage: React.FC = () => {
               docTitleAr="شهادة إخلاء طرف عهدة موظف"
               docNumber={certResult.handoverNo}
               docDate={new Date().toISOString().slice(0, 10)}
+              statusLabel={certResult.remainingCount === 0 ? 'FINAL CLEARANCE' : 'PARTIAL'}
               meta={[
-                { label: 'Cleared Employee', value: certResult.custodianName },
-                { label: 'Assets Returned', value: `${certResult.assets.length} Items` },
+                { label: 'Cleared Employee / الموظف', value: certResult.custodianName },
+                { label: 'Assets Returned / المستلمة', value: `${certResult.assets.length} Items` },
                 {
-                  label: 'Clearance Status',
+                  label: 'Clearance Status / الحالة',
                   value: certResult.remainingCount === 0 ? 'CLEARED (0 PENDING)' : `PARTIAL (${certResult.remainingCount} PENDING)`,
                 },
-                { label: 'Verified By', value: currentUser.fullName },
+                { label: 'Total Returned Value', value: formatSar(certResult.assets.reduce((s, a) => s + (a.cost ?? 0), 0)) },
               ]}
               columns={[
-                { header: 'Asset Code' },
-                { header: 'Description' },
-                { header: 'Site' },
-                { header: 'Value (SAR)', align: 'end' },
+                { header: 'Asset Code', headerAr: 'رمز الأصل' },
+                { header: 'Description', headerAr: 'الوصف' },
+                { header: 'Site', headerAr: 'الموقع', align: 'center' },
+                { header: 'Value (SAR)', headerAr: 'القيمة', align: 'end' },
               ]}
               rows={certResult.assets.map((a) => [
                 <span key="c" className="font-mono font-bold text-orange-600">{a.asset_code}</span>,
@@ -347,11 +348,15 @@ export const CustodiansPage: React.FC = () => {
                 whMap.get(a.warehouse_id) || 'HQ',
                 <span key="v" className="font-mono">{formatSar(a.cost)}</span>,
               ])}
-              signatureImageUrl={certResult.sigUrl}
-              preparedBy={currentUser.fullName}
-              approvedBy="HR / Operations Manager"
-              receiverName={certResult.custodianName}
+              signatureBlocks={[
+                { role: 'Verified By (Store)', roleAr: 'المستودع', name: currentUser.fullName },
+                { role: 'IT / Asset Control', roleAr: 'الأصول', name: 'Asset Controller' },
+                { role: 'HR / Operations', roleAr: 'الموارد البشرية', name: 'HR Manager', showStamp: true },
+                { role: 'Cleared Employee', roleAr: 'الموظف', name: certResult.custodianName, signatureImageUrl: certResult.sigUrl },
+              ]}
+              printedBy={currentUser.fullName}
               remarks="All listed company assets have been inspected and returned to store custody."
+              termsText="Final payroll settlement may proceed only when Clearance Status shows FINAL CLEARANCE (0 Pending)."
             />
             <div className="flex justify-end no-print">
               <button
