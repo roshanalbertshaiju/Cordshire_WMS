@@ -132,7 +132,7 @@ export const AppLayout: React.FC = () => {
 
   return (
     <div
-      className="flex h-screen w-screen overflow-hidden font-sans transition-colors duration-200"
+      className="flex h-[100dvh] w-full max-w-[100vw] overflow-hidden font-sans transition-colors duration-200"
       style={{ background: 'var(--bg-deep)', color: 'var(--text-primary)' }}
     >
       {/* Desktop Sidebar — Fixed 250px SSC ERP Layout */}
@@ -227,8 +227,13 @@ export const AppLayout: React.FC = () => {
           >
             <div className="flex items-center justify-between pb-2 border-b border-wms-border-subtle">
               <span className="font-display font-extrabold text-sm text-orange-500">{t('brandName')}</span>
-              <button type="button" onClick={() => setMobileMenuOpen(false)} className="p-1 text-slate-400">
-                <X size={18} />
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(false)}
+                aria-label="Close navigation menu"
+                className="w-10 h-10 -me-1 flex items-center justify-center rounded-lg text-slate-400 hover:text-orange-500 hover:bg-slate-100 dark:hover:bg-white/5 transition-colors"
+              >
+                <X size={20} />
               </button>
             </div>
             <div className="px-2 text-[10px] font-bold uppercase text-slate-400">{t('mainModulesHeader')}</div>
@@ -256,42 +261,84 @@ export const AppLayout: React.FC = () => {
                 );
               })}
             </div>
-            <button
-              type="button"
-              onClick={() => {
-                setMobileMenuOpen(false);
-                handleSignOut();
-              }}
-              className="ssc-logout-btn"
-            >
-              <LogOut size={15} />
-              <span>Sign Out</span>
-            </button>
+            <div className="pt-2 border-t border-wms-border-subtle space-y-2">
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={toggleLang}
+                  className="flex items-center justify-center gap-1.5 h-10 px-2 rounded-lg border border-[var(--border-light)] bg-[var(--bg-surface)] text-xs font-semibold text-[var(--text-primary)]"
+                >
+                  <Languages size={15} className="text-[var(--accent-orange)]" />
+                  <span>{t('switchLang')}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={toggleTheme}
+                  className="flex items-center justify-center gap-1.5 h-10 px-2 rounded-lg border border-[var(--border-light)] bg-[var(--bg-surface)] text-xs font-semibold text-[var(--text-primary)]"
+                >
+                  {theme === 'dark' ? (
+                    <>
+                      <Sun size={15} className="text-[#f59e0b]" />
+                      <span>Light</span>
+                    </>
+                  ) : (
+                    <>
+                      <Moon size={15} className="text-[#0284c7]" />
+                      <span>Dark</span>
+                    </>
+                  )}
+                </button>
+              </div>
+              <NavLink
+                to="/users/roles"
+                onClick={() => setMobileMenuOpen(false)}
+                className="ssc-user-badge"
+              >
+                <div className="w-8 h-8 rounded-full bg-orange-500/15 text-orange-500 flex items-center justify-center text-xs font-bold shrink-0">
+                  {displayName.slice(0, 2).toUpperCase()}
+                </div>
+                <div className="min-w-0 leading-tight">
+                  <div className="text-xs font-bold text-slate-900 dark:text-white truncate">{displayName}</div>
+                  <div className="text-[10.5px] text-slate-500 truncate">{roleLabel}</div>
+                </div>
+              </NavLink>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  handleSignOut();
+                }}
+                className="ssc-logout-btn"
+              >
+                <LogOut size={15} />
+                <span>Sign Out</span>
+              </button>
+            </div>
           </div>
         </div>
       )}
 
       {/* Main Content Shell */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-        {/* Top Bar — 80px SSC ERP Navbar */}
-        <header className="ssc-navbar flex items-center justify-between px-4 sm:px-8 shrink-0 z-10 no-print">
-          <div className="flex items-center gap-3 min-w-0">
+        {/* Top Bar — responsive SSC ERP Navbar */}
+        <header className="ssc-navbar flex items-center justify-between gap-2 px-3 sm:px-8 shrink-0 z-10 no-print">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              className="md:hidden w-[38px] h-[38px] flex items-center justify-center rounded-lg border border-wms-border-subtle text-slate-500"
+              className="md:hidden w-10 h-10 shrink-0 flex items-center justify-center rounded-lg border border-wms-border-subtle text-slate-500"
               aria-label="Toggle navigation menu"
             >
               <Menu size={19} />
             </button>
 
             {isExecutiveHub ? (
-              <div className="flex items-center gap-5">
-                <div className="flex flex-col gap-0.5">
-                  <span className="text-[9px] font-bold tracking-[0.05em] text-slate-400 uppercase">
+              <div className="flex items-center gap-3 sm:gap-5 min-w-0">
+                <div className="flex flex-col gap-0.5 min-w-0">
+                  <span className="text-[8px] sm:text-[9px] font-bold tracking-[0.05em] text-slate-400 uppercase">
                     GREGORIAN
                   </span>
-                  <span className="text-xs font-bold font-mono text-slate-900 dark:text-white">
+                  <span className="text-[11px] sm:text-xs font-bold font-mono text-slate-900 dark:text-white whitespace-nowrap">
                     {getGregorianDate()}
                   </span>
                 </div>
@@ -301,17 +348,17 @@ export const AppLayout: React.FC = () => {
                 </div>
               </div>
             ) : (
-              <h2 className="text-lg sm:text-[20px] font-bold tracking-[0.05em] uppercase text-slate-900 dark:text-white truncate font-display">
+              <h2 className="text-sm sm:text-[20px] font-bold tracking-[0.03em] sm:tracking-[0.05em] uppercase text-slate-900 dark:text-white truncate font-display m-0">
                 {t(activeModule.labelKey)}
               </h2>
             )}
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-3">
+          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
             <button
               type="button"
               onClick={() => setPaletteOpen(true)}
-              className="flex lg:hidden items-center justify-center w-10 h-10 rounded-[8px] border border-[var(--border-light)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--accent-orange)] hover:text-[var(--accent-orange)] transition-colors"
+              className="flex lg:hidden items-center justify-center w-10 h-10 rounded-[8px] border border-[var(--border-light)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--accent-orange)] hover:text-[var(--accent-orange)] transition-colors shrink-0"
               title="Search (Ctrl+K)"
               aria-label="Search"
             >
@@ -335,19 +382,21 @@ export const AppLayout: React.FC = () => {
             <button
               type="button"
               onClick={toggleLang}
-              className="flex items-center gap-1.5 px-2.5 h-10 rounded-[8px] border border-[var(--border-light)] bg-[var(--bg-surface)] text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-orange)] transition-colors"
+              className="hidden sm:flex items-center justify-center gap-1.5 px-2.5 h-10 rounded-[8px] border border-[var(--border-light)] bg-[var(--bg-surface)] text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-orange)] transition-colors shrink-0"
               title="Switch Language / تغيير اللغة"
+              aria-label="Switch Language"
             >
               <Languages size={15} className="text-[var(--accent-orange)]" />
-              <span className="hidden sm:inline">{t('switchLang')}</span>
+              <span>{t('switchLang')}</span>
             </button>
 
             {/* SSC 40x40 Theme Toggle */}
             <button
               type="button"
               onClick={toggleTheme}
-              className="w-10 h-10 rounded-[8px] border border-[var(--border-light)] bg-[var(--bg-surface)] flex items-center justify-center transition-colors hover:border-[var(--accent-orange)]"
+              className="hidden sm:flex w-10 h-10 rounded-[8px] border border-[var(--border-light)] bg-[var(--bg-surface)] items-center justify-center transition-colors hover:border-[var(--accent-orange)] shrink-0"
               title={theme === 'dark' ? t('lightMode') : t('darkMode')}
+              aria-label={theme === 'dark' ? t('lightMode') : t('darkMode')}
             >
               {theme === 'dark' ? (
                 <Sun size={18} className="text-[#f59e0b]" />
@@ -357,14 +406,15 @@ export const AppLayout: React.FC = () => {
             </button>
 
             {/* SSC 40x40 Notification Bell */}
-            <div className="relative" ref={notifRef}>
+            <div className="relative shrink-0" ref={notifRef}>
               <button
                 type="button"
                 onClick={() => setNotifOpen((o) => !o)}
                 className="w-10 h-10 rounded-[8px] border border-[var(--border-light)] bg-[var(--bg-surface)] flex items-center justify-center relative transition-colors hover:border-[var(--accent-orange)]"
                 title="System Alerts"
+                aria-label="System Alerts"
               >
-                <Bell size={18} className={totalNotifCount > 0 ? 'text-orange-500' : 'text-slate-400'} />
+                <Bell size={17} className={totalNotifCount > 0 ? 'text-orange-500' : 'text-slate-400'} />
                 {totalNotifCount > 0 && (
                   <span className="absolute -top-1 -end-1 w-4 h-4 rounded-full bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center shadow-sm">
                     {totalNotifCount > 99 ? '99+' : totalNotifCount}
@@ -373,7 +423,7 @@ export const AppLayout: React.FC = () => {
               </button>
 
               {notifOpen && (
-                <div className="absolute end-0 mt-2 w-80 rounded-xl border border-wms-border-subtle bg-white dark:bg-[#0e1220] shadow-2xl p-3 z-50 space-y-2 text-xs">
+                <div className="fixed sm:absolute end-3 sm:end-0 top-[64px] sm:top-auto sm:mt-2 w-[calc(100vw-24px)] max-w-80 rounded-xl border border-wms-border-subtle bg-white dark:bg-[#0e1220] shadow-2xl p-3 z-50 space-y-2 text-xs">
                   <div className="flex items-center justify-between pb-2 border-b border-wms-border-subtle">
                     <span className="font-bold text-slate-900 dark:text-white">System Alerts</span>
                     <span className="text-[10.5px] font-mono text-orange-500">{totalNotifCount} active</span>
@@ -422,8 +472,8 @@ export const AppLayout: React.FC = () => {
           </div>
         </header>
 
-        {/* Main Scrollable Viewport — 28px SSC padding */}
-        <main className="flex-1 overflow-y-auto p-4 sm:p-7">
+        {/* Main Scrollable Viewport — responsive padding */}
+        <main className="flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-7 pb-6 sm:pb-7 min-w-0">
           <Suspense fallback={<PageFallback />}>
             <Outlet />
           </Suspense>

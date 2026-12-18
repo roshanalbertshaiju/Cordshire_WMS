@@ -897,18 +897,19 @@ export const StoreDocumentPrintModal: React.FC<StoreDocumentPrintModalProps> = (
               docTitleAr="سند استلام بضاعة"
               docNumber={doc.data.grn_no}
               docDate={doc.data.received_date}
+              statusLabel="RECEIVED"
               meta={[
-                { label: 'Supplier', value: supMap.get(doc.data.supplier_id)?.name || doc.data.supplier_id },
-                { label: 'Receiving Site', value: whMap.get(doc.data.warehouse_id)?.code || 'HQ' },
-                { label: 'PO Reference', value: doc.data.po_no || '—' },
-                { label: 'Invoice No.', value: doc.data.invoice_no || '—' },
+                { label: 'Supplier / المورد', value: supMap.get(doc.data.supplier_id)?.name || doc.data.supplier_id },
+                { label: 'Receiving Site / الموقع', value: whMap.get(doc.data.warehouse_id)?.code || 'HQ' },
+                { label: 'PO Reference / رقم أمر الشراء', value: doc.data.po_no || '—' },
+                { label: 'Invoice No. / رقم الفاتورة', value: doc.data.invoice_no || '—' },
               ]}
               columns={[
-                { header: 'SKU' },
-                { header: 'Item Description' },
-                { header: 'Qty', align: 'end' },
-                { header: 'Unit Cost', align: 'end' },
-                { header: 'Line Total', align: 'end' },
+                { header: 'SKU', headerAr: 'الرمز' },
+                { header: 'Item Description', headerAr: 'وصف المادة' },
+                { header: 'Qty', headerAr: 'الكمية', align: 'end' },
+                { header: 'Unit Cost', headerAr: 'سعر الوحدة', align: 'end' },
+                { header: 'Line Total', headerAr: 'الإجمالي', align: 'end' },
               ]}
               rows={doc.data.lines.map((l) => [
                 <span key="s" className="font-mono font-bold text-orange-600">{l.sku}</span>,
@@ -919,10 +920,13 @@ export const StoreDocumentPrintModal: React.FC<StoreDocumentPrintModalProps> = (
               ])}
               subtotalSar={doc.data.subtotal_amount ?? doc.data.total_amount}
               includeVat
-              preparedBy={doc.data.received_by}
-              approvedBy="Warehouse Manager"
-              receiverName={doc.data.received_by}
+              signatureBlocks={[
+                { role: 'Received By', roleAr: 'استلمه', name: doc.data.received_by },
+                { role: 'Inspected By', roleAr: 'فحصه', name: 'QA / Storekeeper' },
+                { role: 'Approved By', roleAr: 'اعتمده', name: 'Warehouse Manager', showStamp: true },
+              ]}
               remarks={doc.data.notes}
+              termsText="All goods listed above have been physically inspected and received in good order unless otherwise noted in remarks."
             />
           )}
 
@@ -932,26 +936,30 @@ export const StoreDocumentPrintModal: React.FC<StoreDocumentPrintModalProps> = (
               docTitleAr="طلب صرف مواد"
               docNumber={doc.data.mir_no}
               docDate={doc.data.requested_at.slice(0, 10)}
+              statusLabel={doc.data.status.toUpperCase()}
               meta={[
-                { label: 'Issuing Site', value: whMap.get(doc.data.warehouse_id)?.code || 'HQ' },
-                { label: 'Department', value: doc.data.department_name },
-                { label: 'Project Ref', value: doc.data.project_ref },
-                { label: 'Status', value: doc.data.status.toUpperCase() },
+                { label: 'Issuing Site / الموقع', value: whMap.get(doc.data.warehouse_id)?.code || 'HQ' },
+                { label: 'Department / القسم', value: doc.data.department_name },
+                { label: 'Project Ref / المشروع', value: doc.data.project_ref },
+                { label: 'Status / الحالة', value: doc.data.status.toUpperCase() },
               ]}
               columns={[
-                { header: 'SKU' },
-                { header: 'Item Description' },
-                { header: 'Qty', align: 'end' },
+                { header: 'SKU', headerAr: 'الرمز' },
+                { header: 'Item Description', headerAr: 'وصف المادة' },
+                { header: 'Qty Issued', headerAr: 'الكمية المصروفة', align: 'end' },
               ]}
               rows={doc.data.lines.map((l) => [
                 <span key="s" className="font-mono font-bold text-orange-600">{l.sku}</span>,
                 l.item_name,
                 <span key="q" className="font-mono font-bold">{l.quantity}</span>,
               ])}
-              preparedBy={doc.data.requested_by}
-              approvedBy={doc.data.approved_by || 'Site Engineer / Manager'}
-              receiverName={doc.data.issued_by || doc.data.requested_by}
+              signatureBlocks={[
+                { role: 'Requested By', roleAr: 'مقدم الطلب', name: doc.data.requested_by },
+                { role: 'Approved By', roleAr: 'اعتمده', name: doc.data.approved_by || 'Site Engineer / Manager', showStamp: true },
+                { role: 'Issued / Received', roleAr: 'الصرف / الاستلام', name: doc.data.issued_by || doc.data.requested_by },
+              ]}
               remarks={doc.data.notes}
+              termsText="Issued materials are charged to the stated department/project cost center."
             />
           )}
 
@@ -961,40 +969,56 @@ export const StoreDocumentPrintModal: React.FC<StoreDocumentPrintModalProps> = (
               docTitleAr="إشعار تسليم وتحويل مخزون"
               docNumber={doc.data.transfer_no}
               docDate={(doc.data.dispatched_at || doc.data.requested_at).slice(0, 10)}
+              statusLabel={doc.data.status.replace('_', ' ').toUpperCase()}
               meta={[
                 {
-                  label: 'From Location',
+                  label: 'From Location / من',
                   value: whMap.get(doc.data.from_warehouse_id)?.code || doc.data.from_warehouse_id,
                 },
                 {
-                  label: 'To Location',
+                  label: 'To Location / إلى',
                   value: whMap.get(doc.data.to_warehouse_id)?.code || doc.data.to_warehouse_id,
                 },
                 { label: 'Driver / Vehicle', value: doc.data.driver_or_vehicle || '—' },
-                { label: 'Status', value: doc.data.status.replace('_', ' ').toUpperCase() },
+                { label: 'Status / الحالة', value: doc.data.status.replace('_', ' ').toUpperCase() },
               ]}
               columns={[
-                { header: 'SKU' },
-                { header: 'Item Description' },
-                { header: 'Dispatched', align: 'end' },
-                { header: 'Received', align: 'end' },
-                { header: 'Unit' },
+                { header: 'SKU', headerAr: 'الرمز' },
+                { header: 'Item Description', headerAr: 'وصف المادة' },
+                { header: 'Dispatched', headerAr: 'المرسل', align: 'end' },
+                { header: 'Received', headerAr: 'المستلم', align: 'end' },
+                { header: 'Variance', headerAr: 'الفرق', align: 'end' },
+                { header: 'Unit', headerAr: 'الوحدة', align: 'center' },
               ]}
-              rows={doc.data.lines.map((l) => [
-                <span key="s" className="font-mono font-bold text-orange-600">{l.sku}</span>,
-                l.item_name,
-                <span key="dq" className="font-mono font-bold">{l.quantity}</span>,
-                <span key="rq" className="font-mono font-bold">
-                  {l.received_quantity !== undefined && l.received_quantity !== null
-                    ? l.received_quantity
-                    : '—'}
-                </span>,
-                l.unit,
-              ])}
-              preparedBy={doc.data.requested_by}
-              approvedBy={doc.data.dispatched_by || 'Warehouse Storekeeper'}
-              receiverName={doc.data.received_by || 'Pending Site Receipt'}
+              rows={doc.data.lines.map((l) => {
+                const hasRecv = l.received_quantity !== undefined && l.received_quantity !== null;
+                const variance = hasRecv ? l.received_quantity! - l.quantity : null;
+                return [
+                  <span key="s" className="font-mono font-bold text-orange-600">{l.sku}</span>,
+                  l.item_name,
+                  <span key="dq" className="font-mono font-bold">{l.quantity}</span>,
+                  <span key="rq" className="font-mono font-bold">
+                    {hasRecv ? l.received_quantity : '—'}
+                  </span>,
+                  <span
+                    key="vr"
+                    className={`font-mono font-bold ${
+                      variance === null ? 'text-slate-400' : variance === 0 ? 'text-emerald-700' : 'text-rose-600'
+                    }`}
+                  >
+                    {variance === null ? '—' : variance === 0 ? '0' : variance > 0 ? `+${variance}` : variance}
+                  </span>,
+                  <span key="u" className="font-mono">{l.unit}</span>,
+                ];
+              })}
+              signatureBlocks={[
+                { role: 'Requested By', roleAr: 'طالب التحويل', name: doc.data.requested_by },
+                { role: 'Dispatched By', roleAr: 'المرسل', name: doc.data.dispatched_by || 'Warehouse Storekeeper', showStamp: true },
+                { role: 'Carrier / Driver', roleAr: 'السائق', name: doc.data.driver_or_vehicle || 'Fleet Driver' },
+                { role: 'Received By', roleAr: 'المستلم', name: doc.data.received_by || 'Pending Site Receipt' },
+              ]}
               remarks={doc.data.notes}
+              termsText="Verify seal integrity and quantities upon arrival. Report any variance within 24 hours."
             />
           )}
 

@@ -291,7 +291,7 @@ export function generateZatcaTlvBase64({
  * @returns {string} Base64 encoded TLV string
  */
 export function generateZatcaTlvQr(invoice = {}, companyProfile = {}) {
-  const sellerName = companyProfile.company_name || companyProfile.companyName || companyProfile.name || 'Strategic Structures Company (SSC)';
+  const sellerName = companyProfile.company_name || companyProfile.companyName || companyProfile.name || 'XYZ Company';
   const vatNumber = companyProfile.vatNumber || companyProfile.vat_number || '310482910400003';
   
   const issueDate = invoice.issue_date || invoice.due_date || invoice.created_at?.split('T')[0] || new Date().toISOString().split('T')[0];
@@ -434,7 +434,7 @@ export function generateQrSvg(text, size = 180) {
  * @returns {string} Compliant UBL 2.1 XML Document
  */
 export function generateZatcaUblXml(invoice = {}, companyProfile = {}) {
-  const sellerName = companyProfile.company_name || companyProfile.companyName || companyProfile.name || 'Strategic Structures Company (SSC)';
+  const sellerName = companyProfile.company_name || companyProfile.companyName || companyProfile.name || 'XYZ Company';
   const sellerVat = companyProfile.vat_number || companyProfile.vatNumber || '310482910400003';
   const sellerCr = companyProfile.cr_number || companyProfile.crNumber || '1010892341';
   const sellerAddress = companyProfile.national_address || companyProfile.nationalAddress || 'King Fahd Road, Building 402, Olaya District, Riyadh, KSA';
@@ -670,7 +670,7 @@ export function generateZatcaUblXml(invoice = {}, companyProfile = {}) {
 export function validateZatcaCompliance(invoice = {}, previousInvoice = null, companyProfile = {}) {
   const checks = [];
 
-  const sellerName = companyProfile.company_name || companyProfile.companyName || companyProfile.name || 'Strategic Structures Company (SSC)';
+  const sellerName = companyProfile.company_name || companyProfile.companyName || companyProfile.name || 'XYZ Company';
   const sellerVat = companyProfile.vatNumber || companyProfile.vat_number || '310482910400003';
   const issueDate = invoice.issue_date || invoice.due_date || invoice.date || invoice.created_at?.split('T')[0] || '';
   const issueTime = invoice.issue_time || '12:00:00Z';

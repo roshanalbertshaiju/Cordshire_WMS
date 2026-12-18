@@ -97,7 +97,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ open, onClose })
   };
 
   return (
-    <div className="fixed inset-0 z-[80] flex items-start justify-center pt-[12vh] p-4 bg-black/60 backdrop-blur-xs no-print">
+    <div className="fixed inset-0 z-[80] flex items-start justify-center pt-6 sm:pt-[12vh] p-3 sm:p-4 bg-black/60 backdrop-blur-xs no-print">
       <div className="w-full max-w-xl rounded-2xl border border-wms-border-subtle bg-white dark:bg-[#0e1220] shadow-2xl overflow-hidden">
         <div className="flex items-center gap-2.5 px-4 py-3 border-b border-wms-border-subtle">
           <Search size={16} className="text-orange-500 shrink-0" />
@@ -119,7 +119,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ open, onClose })
           </button>
         </div>
 
-        <div className="max-h-[60vh] overflow-y-auto p-2 space-y-3 text-xs">
+        <div className="max-h-[75vh] sm:max-h-[60vh] overflow-y-auto p-2 space-y-3 text-xs">
           {results.assets.length > 0 && (
             <div>
               <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">

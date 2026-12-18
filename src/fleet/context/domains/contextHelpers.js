@@ -557,7 +557,7 @@ export const defaultSeedTempWorkers = [];
 // default since Phase 2; SSC's existing row keeps 'ssc_main_company_profile'). updateCompanyProfile
 // upserts on organization_id and reads the saved row back.
 export const defaultSeedCompanyProfile = {
-  company_name: 'Strategic Structures Company (SSC)',
+  company_name: 'XYZ Company',
   cr_number: '',
   vat_number: '',
   national_address: 'King Fahd Road, Building 402, Olaya District, Riyadh, Kingdom of Saudi Arabia',

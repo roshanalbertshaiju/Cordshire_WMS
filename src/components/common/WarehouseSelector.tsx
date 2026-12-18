@@ -10,13 +10,13 @@ export const WarehouseSelector: React.FC = () => {
   const { lang } = useLanguage();
 
   return (
-    <div className="flex items-center gap-1.5 px-3 h-10 rounded-[8px] border border-[var(--border-light)] bg-[var(--bg-surface)]">
+    <div className="flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 h-9 sm:h-10 rounded-[8px] border border-[var(--border-light)] bg-[var(--bg-surface)] max-w-[120px] sm:max-w-none shrink">
       <MapPin size={14} className="text-[var(--accent-orange)] shrink-0" />
       <select
         aria-label="Site Filter"
         value={selectedWarehouseId}
         onChange={(e) => setSelectedWarehouseId(e.target.value)}
-        className="bg-transparent text-xs font-semibold text-[var(--text-primary)] outline-none cursor-pointer max-w-[190px]"
+        className="bg-transparent text-[11px] sm:text-xs font-semibold text-[var(--text-primary)] outline-none cursor-pointer w-full min-w-0 sm:max-w-[190px] truncate"
       >
         <option value="ALL" className="dark:bg-[#0e1220]">
           {lang === 'ar'

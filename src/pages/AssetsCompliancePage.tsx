@@ -805,7 +805,7 @@ export const AssetsCompliancePage: React.FC = () => {
             <label className="fleet-form-label">Asset *</label>
             <AssetCombobox value={formAssetId} onChange={setFormAssetId} />
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="fleet-form-label">Certificate Type *</label>
               <select
@@ -831,7 +831,7 @@ export const AssetsCompliancePage: React.FC = () => {
               />
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="fleet-form-label">Issuing Body / Inspector *</label>
               <input
@@ -862,7 +862,7 @@ export const AssetsCompliancePage: React.FC = () => {
               />
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="fleet-form-label">Issue Date *</label>
               <input
@@ -917,30 +917,50 @@ export const AssetsCompliancePage: React.FC = () => {
             docTitleAr="سجل الامتثال والشهادات للأصول"
             docNumber={`CMP-${new Date().toISOString().slice(0, 10)}`}
             docDate={new Date().toISOString().slice(0, 10)}
-            meta={[
+            orientation="landscape"
+            statusLabel={stats.expiredCerts > 0 ? 'ACTION REQUIRED' : 'COMPLIANT'}
+            summaryBar={[
               { label: 'Compliance Rate', value: `${stats.complianceRate}%` },
               { label: 'Tracked Certs', value: String(stats.totalCerts) },
               { label: 'Expired', value: String(stats.expiredCerts) },
               { label: 'Uncertified Heavy Gear', value: String(stats.uncertifiedCount) },
             ]}
-            columns={[
-              { header: 'Asset Code' },
-              { header: 'Description' },
-              { header: 'Site' },
-              { header: 'Certificates & Expiry' },
-              { header: 'Readiness' },
+            meta={[
+              { label: 'Register Scope', value: 'All Filtered Assets' },
+              { label: 'Total Records', value: String(filteredRegister.length) },
+              { label: 'Prepared By', value: currentUser.fullName },
+              { label: 'Standard', value: 'HSE / Statutory KSA' },
             ]}
-            rows={filteredRegister.slice(0, 50).map((r) => [
+            columns={[
+              { header: 'Asset Code', headerAr: 'رمز الأصل' },
+              { header: 'Description', headerAr: 'الوصف' },
+              { header: 'Site', headerAr: 'الموقع', align: 'center' },
+              { header: 'Certificates & Expiry', headerAr: 'الشهادات وتاريخ الانتهاء' },
+              { header: 'Readiness', headerAr: 'الجاهزية', align: 'center' },
+            ]}
+            rows={filteredRegister.map((r) => [
               <span key="c" className="font-mono font-bold text-orange-600">{r.asset.asset_code}</span>,
               r.asset.description,
               r.siteCode,
               r.certs.map((c) => `${c.label}: ${c.expiryDate}`).join(' | '),
-              r.readiness.toUpperCase(),
+              <span
+                key="rd"
+                className={`px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ${
+                  r.readiness === 'valid'
+                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                    : r.readiness === 'expired'
+                    ? 'bg-rose-50 text-rose-700 border border-rose-200'
+                    : 'bg-amber-50 text-amber-700 border border-amber-200'
+                }`}
+              >
+                {r.readiness.toUpperCase()}
+              </span>,
             ])}
             preparedBy={currentUser.fullName}
             approvedBy="HSE & Operations Manager"
             receiverName="Quality & Compliance"
-            remarks={`Showing ${Math.min(50, filteredRegister.length)} of ${filteredRegister.length} certified assets.`}
+            printedBy={currentUser.fullName}
+            remarks={`Full statutory compliance register (${filteredRegister.length} assets). Expired or missing certificates must be renewed immediately prior to mobilization.`}
           />
           <div className="flex justify-end no-print">
             <button type="button" onClick={() => window.print()} className="glass-button">

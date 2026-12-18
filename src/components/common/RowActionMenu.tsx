@@ -91,7 +91,7 @@ export const RowActionMenu: React.FC<RowActionMenuProps> = ({ items, ariaLabel =
           e.stopPropagation();
           setOpen((prev) => !prev);
         }}
-        className={`p-1.5 rounded-lg border transition-colors ${
+        className={`min-w-[38px] min-h-[38px] sm:min-w-0 sm:min-h-0 flex items-center justify-center p-2 sm:p-1.5 rounded-lg border transition-colors ${
           open
             ? 'border-orange-500/60 bg-orange-500/10 text-orange-500'
             : 'border-wms-border-subtle text-slate-500 hover:text-orange-500 hover:border-orange-500/40'

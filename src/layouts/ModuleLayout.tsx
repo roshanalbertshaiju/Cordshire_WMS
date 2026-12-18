@@ -87,7 +87,7 @@ export const ModuleLayout: React.FC<ModuleLayoutProps> = ({ moduleId, hideTabs =
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4 sm:space-y-5 min-w-0 max-w-full">
       {/* SSC ERP ScrollableTabs Horizontal Underline Bar */}
       <div className="tab-scroll-shell mb-1 no-print">
         {canScrollLeft && (
@@ -114,7 +114,7 @@ export const ModuleLayout: React.FC<ModuleLayoutProps> = ({ moduleId, hideTabs =
                 key={sub.id}
                 to={sub.path}
                 data-active={isSubActive ? 'true' : undefined}
-                className={`inline-flex items-center gap-1.5 px-5 py-2.5 text-[13px] tracking-[0.04em] border-b-2 -mb-px transition-colors duration-200 ${
+                className={`inline-flex items-center gap-1.5 px-3 sm:px-5 py-2 sm:py-2.5 text-[12px] sm:text-[13px] tracking-[0.03em] sm:tracking-[0.04em] border-b-2 -mb-px transition-colors duration-200 ${
                   isSubActive
                     ? 'border-[var(--accent-orange)] text-[var(--text-primary)] font-bold'
                     : 'border-transparent text-[var(--text-muted)] font-medium hover:text-[var(--text-primary)]'

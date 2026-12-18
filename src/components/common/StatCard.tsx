@@ -40,7 +40,7 @@ export const StatCard: React.FC<StatCardProps> = ({
     <div
       onClick={onClick}
       aria-pressed={onClick && active !== undefined ? active : undefined}
-      className={`glass-panel rounded-[12px] p-[18px] flex items-center gap-3.5 transition-all ${
+      className={`glass-panel rounded-[12px] p-3.5 sm:p-[18px] flex items-center gap-3 sm:gap-3.5 min-w-0 transition-all ${
         a.dangerBorder || ''
       } ${onClick ? 'cursor-pointer' : ''} ${active ? 'ring-2 ring-orange-500/60 border-[var(--accent-orange)]' : ''}`}
     >
@@ -59,7 +59,7 @@ export const StatCard: React.FC<StatCardProps> = ({
           )}
         </div>
         <div className="mt-0.5 flex items-baseline gap-1.5">
-          <strong className="text-[22px] font-extrabold text-[var(--text-primary)] font-display leading-tight">
+          <strong className="text-[19px] sm:text-[22px] font-extrabold text-[var(--text-primary)] font-display leading-tight">
             {value}
           </strong>
           {unit && <span className="text-[11px] font-semibold text-[var(--text-secondary)]">{unit}</span>}

@@ -78,7 +78,7 @@ export function DataTable<T>({
 
   if (data.length === 0) {
     return (
-      <div className="glass-panel rounded-[12px] min-h-[220px] p-10 flex flex-col items-center justify-center text-center gap-2.5">
+      <div className="glass-panel rounded-[12px] min-h-[200px] sm:min-h-[220px] p-6 sm:p-10 flex flex-col items-center justify-center text-center gap-2.5">
         <Inbox size={30} className="text-[var(--text-muted)] opacity-80" />
         <p className="text-[13px] font-semibold text-[var(--text-primary)]">{emptyMessage}</p>
         {emptyAction}
@@ -90,8 +90,8 @@ export function DataTable<T>({
   const allPageSelected = selectable && pageIds.length > 0 && pageIds.every((id) => selectedIds?.has(id));
 
   return (
-    <div className="glass-panel rounded-[12px] overflow-hidden">
-      <div className="overflow-x-auto">
+    <div className="glass-panel rounded-[12px] overflow-hidden max-w-full">
+      <div className="overflow-x-auto max-w-full" style={{ WebkitOverflowScrolling: 'touch' }}>
         <table className="w-full text-start border-collapse">
           <thead>
             <tr className="border-b border-[var(--border-light)]">
@@ -101,7 +101,7 @@ export function DataTable<T>({
                     type="checkbox"
                     checked={allPageSelected}
                     onChange={(e) => onToggleSelectAll?.(pageIds, e.target.checked)}
-                    className="accent-orange-500 cursor-pointer"
+                    className="accent-orange-500 cursor-pointer w-4 h-4 sm:w-3.5 sm:h-3.5"
                   />
                 </th>
               )}
@@ -112,7 +112,7 @@ export function DataTable<T>({
                   <th
                     key={col.key}
                     onClick={isSortable ? () => toggleSort(col) : undefined}
-                    className={`px-3.5 py-3 text-start text-[11px] font-bold uppercase tracking-[0.04em] text-[var(--text-secondary)] font-display whitespace-nowrap ${
+                    className={`px-2.5 sm:px-3.5 py-2.5 sm:py-3 text-start text-[10.5px] sm:text-[11px] font-bold uppercase tracking-[0.04em] text-[var(--text-secondary)] font-display whitespace-nowrap ${
                       isSortable ? 'cursor-pointer hover:text-[var(--accent-orange)] select-none' : ''
                     } ${col.className || ''}`}
                   >
@@ -134,7 +134,7 @@ export function DataTable<T>({
               })}
             </tr>
           </thead>
-          <tbody className="divide-y divide-[var(--border-light)] text-[13px]">
+          <tbody className="divide-y divide-[var(--border-light)] text-[12px] sm:text-[13px]">
             {pagedData.map((row) => {
               const id = keyExtractor(row);
               const checked = selectedIds?.has(id) || false;
@@ -154,12 +154,12 @@ export function DataTable<T>({
                         type="checkbox"
                         checked={checked}
                         onChange={() => onToggleSelect?.(id)}
-                        className="accent-orange-500 cursor-pointer"
+                        className="accent-orange-500 cursor-pointer w-4 h-4 sm:w-3.5 sm:h-3.5"
                       />
                     </td>
                   )}
                   {columns.map((col) => (
-                    <td key={col.key} className={`px-3.5 py-3 text-[var(--text-primary)] align-middle ${col.className || ''}`}>
+                    <td key={col.key} className={`px-2.5 sm:px-3.5 py-2.5 sm:py-3 text-[var(--text-primary)] align-middle ${col.className || ''}`}>
                       {col.render(row)}
                     </td>
                   ))}
@@ -171,7 +171,7 @@ export function DataTable<T>({
       </div>
 
       {sortedData.length > pageSize && (
-        <div className="flex items-center justify-between px-[18px] py-3 border-t border-[var(--border-light)] text-xs text-[var(--text-secondary)]">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-3 sm:px-[18px] py-2.5 sm:py-3 border-t border-[var(--border-light)] text-xs text-[var(--text-secondary)]">
           <span>
             Showing {(safePage - 1) * pageSize + 1}–{Math.min(safePage * pageSize, sortedData.length)} of{' '}
             {sortedData.length.toLocaleString()}
@@ -181,9 +181,10 @@ export function DataTable<T>({
               type="button"
               disabled={safePage <= 1}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="p-1.5 rounded-[6px] bg-[var(--bg-surface)] border border-[var(--border-light)] disabled:opacity-40 hover:border-[var(--accent-orange)] transition-colors"
+              className="min-w-[40px] min-h-[40px] sm:min-w-0 sm:min-h-0 flex items-center justify-center p-2 sm:p-1.5 rounded-[6px] bg-[var(--bg-surface)] border border-[var(--border-light)] disabled:opacity-40 hover:border-[var(--accent-orange)] transition-colors"
+              aria-label="Previous page"
             >
-              <ChevronLeft size={14} />
+              <ChevronLeft size={16} className="sm:w-3.5 sm:h-3.5" />
             </button>
             <span className="px-2 font-mono font-semibold text-[var(--text-primary)]">
               {safePage} / {totalPages}
@@ -192,9 +193,10 @@ export function DataTable<T>({
               type="button"
               disabled={safePage >= totalPages}
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              className="p-1.5 rounded-[6px] bg-[var(--bg-surface)] border border-[var(--border-light)] disabled:opacity-40 hover:border-[var(--accent-orange)] transition-colors"
+              className="min-w-[40px] min-h-[40px] sm:min-w-0 sm:min-h-0 flex items-center justify-center p-2 sm:p-1.5 rounded-[6px] bg-[var(--bg-surface)] border border-[var(--border-light)] disabled:opacity-40 hover:border-[var(--accent-orange)] transition-colors"
+              aria-label="Next page"
             >
-              <ChevronRight size={14} />
+              <ChevronRight size={16} className="sm:w-3.5 sm:h-3.5" />
             </button>
           </div>
         </div>

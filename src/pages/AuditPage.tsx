@@ -745,29 +745,49 @@ export const AuditPage: React.FC = () => {
               docTitleAr="تقرير تسوية الجرد الفعلي للأصول"
               docNumber={activeAudit.audit_no}
               docDate={activeAudit.started_at.slice(0, 10)}
+              statusLabel={stats.missing > 0 ? 'DISCREPANCIES' : 'VERIFIED'}
+              summaryBar={[
+                { label: 'Total Expected', value: String(stats.total) },
+                { label: 'Verified Present', value: String(stats.verified) },
+                { label: 'Discrepancies', value: String(stats.missing + stats.damaged + stats.wrongSite) },
+                { label: 'Match Rate', value: `${stats.total > 0 ? Math.round((stats.verified / stats.total) * 100) : 0}%` },
+              ]}
               meta={[
-                { label: 'Site Audited', value: whMap.get(activeAudit.warehouse_id)?.code || 'HQ' },
-                { label: 'Total Expected', value: `${stats.total} Assets` },
-                { label: 'Verified Present', value: `${stats.verified} Assets` },
-                { label: 'Discrepancies', value: `${stats.missing + stats.damaged + stats.wrongSite}` },
+                { label: 'Site Audited / الموقع', value: whMap.get(activeAudit.warehouse_id)?.code || 'HQ' },
+                { label: 'Missing / مفقود', value: `${stats.missing} Assets` },
+                { label: 'Damaged / تالف', value: `${stats.damaged} Assets` },
+                { label: 'Wrong Site / موقع خاطئ', value: `${stats.wrongSite} Assets` },
               ]}
               columns={[
-                { header: 'Asset Code' },
-                { header: 'Description' },
-                { header: 'Expected' },
-                { header: 'Audit Result' },
+                { header: 'Asset Code', headerAr: 'رمز الأصل' },
+                { header: 'Description', headerAr: 'الوصف' },
+                { header: 'Expected Status', headerAr: 'الحالة المتوقعة', align: 'center' },
+                { header: 'Audit Result', headerAr: 'نتيجة الجرد', align: 'center' },
               ]}
-              rows={activeAudit.items.slice(0, 40).map((i) => [
+              rows={activeAudit.items.map((i) => [
                 <span key="c" className="font-mono font-bold text-orange-600">{i.asset_code}</span>,
                 i.description,
                 i.expected_status,
-                <span key="r" className="font-bold uppercase">{i.result.replace('_', ' ')}</span>,
+                <span
+                  key="r"
+                  className={`px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ${
+                    i.result === 'verified'
+                      ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                      : i.result === 'pending'
+                      ? 'bg-slate-100 text-slate-600 border border-slate-200'
+                      : 'bg-rose-50 text-rose-700 border border-rose-200'
+                  }`}
+                >
+                  {i.result.replace('_', ' ')}
+                </span>,
               ])}
               preparedBy={activeAudit.started_by}
               approvedBy="Internal Audit / Finance"
               receiverName="Site Manager"
               remarks={
-                stats.missing > 0 ? `Action required: ${stats.missing} asset(s) marked MISSING.` : 'Reconciliation complete.'
+                stats.missing > 0
+                  ? `Action required: ${stats.missing} asset(s) marked MISSING. Escalate to Finance & Operations within 48 hours.`
+                  : 'Full physical audit reconciliation complete with all assets accounted for.'
               }
             />
             <div className="flex justify-end no-print">
@@ -861,7 +881,7 @@ export const AuditPage: React.FC = () => {
             const resQty = stk?.qty_reserved ?? 0;
             const delta = adjCounted - prevQty;
             return (
-              <div className="grid grid-cols-3 gap-3 items-end">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:items-end">
                 <div>
                   <label className="fleet-form-label">On Hand (Res: {resQty})</label>
                   <div className="glass-input font-mono font-bold text-slate-500">{prevQty}</div>

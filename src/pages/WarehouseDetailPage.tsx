@@ -1097,7 +1097,7 @@ export const WarehouseDetailPage: React.FC = () => {
             </select>
           </div>
 
-          <div className="grid grid-cols-3 gap-3 items-end">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:items-end">
             <div>
               <label className="fleet-form-label">System On Hand</label>
               <div className="glass-input font-mono font-bold text-slate-500">{adjPrevQty}</div>
