@@ -1,513 +1,556 @@
 import React, { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  LayoutDashboard,
-  Boxes,
   DollarSign,
   TrendingDown,
-  Truck,
-  ShieldAlert,
-  PackageOpen,
-  Activity,
+  MapPin,
   AlertTriangle,
-  ArrowRight,
-  Sparkles,
-  TrendingUp,
+  ChevronRight,
 } from 'lucide-react';
 import { useAssetHub } from '../store/assetHubStore';
 import { useWarehouseScope } from '../context/WarehouseContext';
-import { useLanguage } from '../context/LanguageContext';
-import { PageHeader } from '../components/common/PageHeader';
-import { StatCard } from '../components/common/StatCard';
 import { calculateDepreciation, formatSar, getComplianceDelta } from '../lib/depreciation';
 
 export const DashboardPage: React.FC = () => {
   const { data } = useAssetHub();
   const { selectedWarehouseId } = useWarehouseScope();
-  const { lang, t } = useLanguage();
   const navigate = useNavigate();
+
+  const currentMonthLabel = new Date()
+    .toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+    .toUpperCase();
 
   const scopedAssets = useMemo(
     () =>
-      selectedWarehouseId === 'ALL'
-        ? data.assets
-        : data.assets.filter((a) => a.warehouse_id === selectedWarehouseId),
+      data.assets.filter(
+        (a) =>
+          a.status !== 'DISPOSED' &&
+          (selectedWarehouseId === 'ALL' || a.warehouse_id === selectedWarehouseId)
+      ),
     [data.assets, selectedWarehouseId]
   );
 
   const metrics = useMemo(() => {
     let totalCost = 0;
     let totalNbv = 0;
-    let totalAnnualDep = 0;
-    let totalSalvage = 0;
-    let bulkUnits = 0;
-    let serializedCount = 0;
     let underMaint = 0;
-    let inTransit = 0;
     let complianceIssues = 0;
 
     for (const a of scopedAssets) {
-      if (a.status === 'DISPOSED') continue;
-      const dep = calculateDepreciation(a);
-      totalCost += dep.cost;
+      const qty = a.tracking_type === 'bulk' ? a.quantity : 1;
+      const lineCost = (a.cost || 0) * qty;
+      totalCost += lineCost;
+      const dep = calculateDepreciation({
+        cost: lineCost,
+        purchase_date: a.purchase_date,
+        useful_life_years: a.useful_life_years,
+        salvage_value: a.salvage_value,
+      });
       totalNbv += dep.netBookValue;
-      totalAnnualDep += dep.annualDepreciation;
-      totalSalvage += dep.salvageValue;
-      if (a.tracking_type === 'bulk') bulkUnits += a.quantity;
-      else serializedCount += 1;
-      if (a.status === 'UNDER_MAINTENANCE') underMaint += 1;
-      if (a.status === 'IN_TRANSIT') inTransit += 1;
+      if (a.status === 'UNDER_MAINTENANCE') underMaint++;
 
-      const certs = [a.istimara_expiry, a.fahas_expiry, a.insurance_expiry, a.third_party_cert_expiry];
-      if (
-        certs.some((c) => {
-          const st = getComplianceDelta(c).status;
-          return st === 'expired' || st === 'expiring_soon';
-        })
-      ) {
-        complianceIssues += 1;
+      const checks = [a.istimara_expiry, a.fahas_expiry, a.insurance_expiry, a.third_party_cert_expiry];
+      for (const dt of checks) {
+        if (!dt) continue;
+        const delta = getComplianceDelta(dt);
+        if (delta.status === 'expired' || delta.status === 'expiring_soon') {
+          complianceIssues++;
+          break;
+        }
       }
     }
 
-    const activeTransfers = data.transfers.filter(
-      (tr) =>
-        (tr.status === 'requested' || tr.status === 'in_transit') &&
-        (selectedWarehouseId === 'ALL' ||
-          tr.from_warehouse_id === selectedWarehouseId ||
-          tr.to_warehouse_id === selectedWarehouseId)
-    ).length;
-
-    const activeStockTransfers = (data.stockTransfers || []).filter(
-      (tr) =>
-        (tr.status === 'requested' || tr.status === 'in_transit') &&
-        (selectedWarehouseId === 'ALL' ||
-          tr.from_warehouse_id === selectedWarehouseId ||
-          tr.to_warehouse_id === selectedWarehouseId)
-    ).length;
-
-    const consumableValuation = data.consumableStock.reduce((sum, stk) => {
-      if (selectedWarehouseId !== 'ALL' && stk.warehouse_id !== selectedWarehouseId) return sum;
-      const item = data.consumableItems.find((i) => i.id === stk.item_id);
-      return sum + stk.qty_on_hand * (item?.unit_cost || 0);
-    }, 0);
-
-    const lowStockAlerts = data.consumableStock.filter((stk) => {
+    const lowStockCount = data.consumableStock.filter((stk) => {
       if (selectedWarehouseId !== 'ALL' && stk.warehouse_id !== selectedWarehouseId) return false;
       const item = data.consumableItems.find((i) => i.id === stk.item_id);
       return item ? stk.qty_on_hand <= item.reorder_level : false;
-    });
+    }).length;
 
-    const nbvForecast = [0, 1, 2, 3, 4].map((yr) => {
-      const projected = Math.max(totalSalvage, Math.round(totalNbv - totalAnnualDep * yr));
-      return { yearLabel: yr === 0 ? 'Current' : `+${yr} Yr`, nbv: projected };
-    });
+    const nbvPct = totalCost > 0 ? Math.round((totalNbv / totalCost) * 100) : 0;
 
     return {
-      totalRecords: scopedAssets.length,
-      serializedCount,
-      bulkUnits,
       totalCost,
       totalNbv,
+      nbvPct,
       underMaint,
-      inTransit: inTransit + activeStockTransfers || activeTransfers + activeStockTransfers,
-      activeAssetTransfers: activeTransfers,
-      activeStockTransfers,
-      consumableValuation,
       complianceIssues,
-      lowStockAlerts,
-      nbvForecast,
+      lowStockCount,
+      totalAlerts: underMaint + complianceIssues + lowStockCount,
+      activeSites: selectedWarehouseId === 'ALL' ? data.warehouses.filter((w) => w.is_active).length : 1,
     };
-  }, [scopedAssets, data.transfers, data.stockTransfers, data.consumableStock, data.consumableItems, selectedWarehouseId]);
+  }, [scopedAssets, data.consumableStock, data.consumableItems, data.warehouses, selectedWarehouseId]);
 
-  const siteValuation = useMemo(() => {
-    const map = new Map<string, { id: string; code: string; name: string; count: number; cost: number }>();
+  const siteRows = useMemo(() => {
+    const map = new Map<
+      string,
+      { id: string; code: string; name: string; count: number; cost: number; nbv: number; alerts: number; isActive: boolean }
+    >();
+
     for (const w of data.warehouses) {
+      if (selectedWarehouseId !== 'ALL' && w.id !== selectedWarehouseId) continue;
       map.set(w.id, {
         id: w.id,
         code: w.code,
-        name: lang === 'ar' ? w.name_ar : w.name,
+        name: w.name,
         count: 0,
         cost: 0,
+        nbv: 0,
+        alerts: 0,
+        isActive: w.is_active,
       });
     }
-    for (const a of data.assets) {
+
+    for (const a of scopedAssets) {
       const entry = map.get(a.warehouse_id);
-      if (entry) {
-        entry.count += 1;
-        entry.cost += Number(a.cost || 0);
+      if (!entry) continue;
+      const qty = a.tracking_type === 'bulk' ? a.quantity : 1;
+      const lineCost = (a.cost || 0) * qty;
+      entry.count += 1;
+      entry.cost += lineCost;
+      entry.nbv += calculateDepreciation({
+        cost: lineCost,
+        purchase_date: a.purchase_date,
+        useful_life_years: a.useful_life_years,
+        salvage_value: a.salvage_value,
+      }).netBookValue;
+
+      const hasUrgentCert = [
+        a.istimara_expiry,
+        a.fahas_expiry,
+        a.insurance_expiry,
+        a.third_party_cert_expiry,
+      ].some((dt) => {
+        if (!dt) return false;
+        const st = getComplianceDelta(dt).status;
+        return st === 'expired' || st === 'expiring_soon';
+      });
+      if (hasUrgentCert || a.status === 'UNDER_MAINTENANCE') {
+        entry.alerts += 1;
       }
     }
-    return Array.from(map.values())
-      .sort((a, b) => b.cost - a.cost || b.count - a.count)
-      .slice(0, 8);
-  }, [data.warehouses, data.assets, lang]);
 
-  const maxSiteCost = Math.max(1, ...siteValuation.map((s) => s.cost));
-  const maxForecastNbv = Math.max(1, ...metrics.nbvForecast.map((f) => f.nbv));
+    return Array.from(map.values()).sort((a, b) => b.cost - a.cost);
+  }, [data.warehouses, scopedAssets, selectedWarehouseId]);
 
-  const categoryBreakdown = useMemo(() => {
-    const map = new Map<string, { category: string; count: number; cost: number }>();
-    for (const a of scopedAssets) {
-      const cur = map.get(a.category) || { category: a.category, count: 0, cost: 0 };
-      cur.count += 1;
-      cur.cost += Number(a.cost || 0);
-      map.set(a.category, cur);
-    }
-    return Array.from(map.values()).sort((a, b) => b.count - a.count);
-  }, [scopedAssets]);
+  const topChartSites = siteRows.slice(0, 8);
+  const maxSiteCost = Math.max(1, ...topChartSites.map((s) => s.cost));
+  const yTicks = [maxSiteCost, maxSiteCost * 0.75, maxSiteCost * 0.5, maxSiteCost * 0.25, 0];
 
-  const complianceAlertList = useMemo(() => {
-    const list: { assetCode: string; desc: string; cert: string; expiry: string; status: 'expired' | 'expiring_soon'; deltaLabel: string }[] = [];
-    for (const a of scopedAssets) {
-      const checks: [string, string | null][] = [
-        ['Istimara', a.istimara_expiry],
-        ['Fahas', a.fahas_expiry],
-        ['Insurance', a.insurance_expiry],
-        ['3rd-Party Cert', a.third_party_cert_expiry],
-      ];
-      for (const [label, dt] of checks) {
-        const d = getComplianceDelta(dt);
-        if ((d.status === 'expired' || d.status === 'expiring_soon') && dt) {
-          list.push({ assetCode: a.asset_code, desc: a.description, cert: label, expiry: dt, status: d.status, deltaLabel: d.label });
-        }
-      }
-    }
-    return list.slice(0, 5);
-  }, [scopedAssets]);
+  const pendingPreview = useMemo(() => {
+    const items: { id: string; refNo: string; label: string; type: string; value: number }[] = [];
+    data.transfers
+      .filter((tr) => tr.status === 'requested')
+      .forEach((tr) => {
+        const asset = data.assets.find((a) => a.id === tr.asset_id);
+        items.push({
+          id: tr.id,
+          refNo: tr.transfer_no,
+          label: tr.asset_description,
+          type: 'Transfer',
+          value: Number(asset?.cost || 0),
+        });
+      });
+    data.mirs
+      .filter((m) => m.status === 'requested')
+      .forEach((m) => {
+        const est = m.lines.reduce((s, l) => {
+          const item = data.consumableItems.find((i) => i.id === l.item_id);
+          return s + (item ? item.unit_cost * l.quantity : 0);
+        }, 0);
+        items.push({
+          id: m.id,
+          refNo: m.mir_no,
+          label: `${m.department_name} (${m.lines.length} line${m.lines.length === 1 ? '' : 's'})`,
+          type: 'MIR',
+          value: est,
+        });
+      });
+    (data.fleetRenewalTickets || [])
+      .filter((t) => t.status === 'pending')
+      .forEach((t) => {
+        items.push({
+          id: t.id,
+          refNo: t.ticket_no,
+          label: `${t.doc_type.toUpperCase()} — ${t.asset_code}`,
+          type: 'Renewal',
+          value: t.estimated_cost_sar,
+        });
+      });
+    return items.slice(0, 4);
+  }, [data.transfers, data.mirs, data.fleetRenewalTickets, data.assets, data.consumableItems]);
+
+  const fmtShort = (val: number) => {
+    if (val >= 1_000_000) return `${(val / 1_000_000).toFixed(1)}M`;
+    if (val >= 1_000) return `${Math.round(val / 1_000)}k`;
+    return String(Math.round(val));
+  };
 
   return (
-    <div className="space-y-5">
-      <PageHeader
-        icon={LayoutDashboard}
-        title={t('dashTitle')}
-        subtitle={t('dashSubtitle')}
-        badge={`${metrics.totalRecords.toLocaleString()} ASSETS`}
-        actions={
-          <div className="flex items-center gap-2 text-[11px] font-mono px-3 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/25 text-emerald-600 dark:text-emerald-400">
-            <Sparkles size={13} />
-            <span>
-              {data.migrationSummary.sheetsProcessed} Sheets Cleansed •{' '}
-              {data.migrationSummary.hygieneFixes.mergedCellsForwardFilled +
-                data.migrationSummary.hygieneFixes.corruptTokensSanitized}{' '}
-              Auto-Fixes
+    <div className="space-y-6">
+      {/* SSC Executive Dashboard Header */}
+      <div>
+        <h1 className="text-[24px] sm:text-[26px] font-bold tracking-[-0.02em] text-[var(--text-primary)] font-display m-0 leading-tight">
+          Executive Dashboard
+        </h1>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--text-muted)] mt-1.5 m-0">
+          Asset, Fleet &amp; Operations Overview • {currentMonthLabel}
+        </p>
+      </div>
+
+      {/* 4 SSC-Style Top KPI Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div
+          onClick={() => navigate('/reports')}
+          className="glass-panel rounded-[14px] p-5 cursor-pointer transition-all hover:border-sky-500/35 flex flex-col justify-between min-h-[136px]"
+        >
+          <div className="flex items-start justify-between gap-2">
+            <div
+              className="w-9 h-9 rounded-[10px] flex items-center justify-center shrink-0"
+              style={{ background: 'rgba(2, 132, 199, 0.1)' }}
+            >
+              <DollarSign size={18} color="#0284c7" />
+            </div>
+            <span className="px-2 py-0.5 rounded-[5px] bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-[10px] font-bold uppercase tracking-[0.04em]">
+              Total
             </span>
           </div>
-        }
-      />
+          <div className="mt-4">
+            <div className="text-[10.5px] font-semibold uppercase tracking-[0.05em] text-[var(--text-muted)]">
+              Asset Valuation
+            </div>
+            <div className="text-[22px] font-extrabold font-display text-[var(--text-primary)] leading-tight mt-1">
+              {formatSar(metrics.totalCost, true)}
+            </div>
+            <div className="text-[10px] font-medium uppercase tracking-[0.04em] text-[var(--text-muted)] mt-1">
+              {scopedAssets.length.toLocaleString()} Active Records
+            </div>
+          </div>
+        </div>
 
-      {/* KPI Row */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        <StatCard
-          label={t('kpiTotalAssets')}
-          value={metrics.totalRecords.toLocaleString()}
-          sub={`${metrics.serializedCount.toLocaleString()} Serialized • ${metrics.bulkUnits.toLocaleString()} Bulk`}
-          icon={Boxes}
-          accent="orange"
-          onClick={() => navigate('/assets')}
-        />
-        <StatCard
-          label={t('kpiAcquisitionCost')}
-          value={formatSar(metrics.totalCost, true)}
-          sub="Cleaned RUWA Valuation"
-          icon={DollarSign}
-          accent="emerald"
-          onClick={() => navigate('/reports')}
-        />
-        <StatCard
-          label={t('kpiNetBookValue')}
-          value={formatSar(metrics.totalNbv, true)}
-          sub="Straight-Line NBV"
-          icon={TrendingDown}
-          accent="sky"
-          onClick={() => navigate('/reports')}
-        />
-        <StatCard
-          label={t('kpiInTransit')}
-          value={metrics.inTransit}
-          sub={`${metrics.activeAssetTransfers} Asset • ${metrics.activeStockTransfers} Stock (STO)`}
-          icon={Truck}
-          accent="blue"
-          onClick={() => navigate('/stores/transfers')}
-        />
-        <StatCard
-          label={t('kpiMaintCompliance')}
-          value={metrics.underMaint + metrics.complianceIssues}
-          sub={`${metrics.underMaint} WO • ${metrics.complianceIssues} Cert Alerts`}
-          icon={ShieldAlert}
-          accent="amber"
-          onClick={() => navigate('/maintenance')}
-        />
-        <StatCard
-          label={t('kpiLowStock')}
-          value={metrics.lowStockAlerts.length}
-          sub={`Below Reorder • Store Val: ${formatSar(metrics.consumableValuation, true)}`}
-          icon={PackageOpen}
-          accent="rose"
-          onClick={() => navigate('/stores/stock')}
-        />
+        <div
+          onClick={() => navigate('/reports/depreciation')}
+          className="glass-panel rounded-[14px] p-5 cursor-pointer transition-all hover:border-emerald-500/35 flex flex-col justify-between min-h-[136px]"
+        >
+          <div className="flex items-start justify-between gap-2">
+            <div
+              className="w-9 h-9 rounded-[10px] flex items-center justify-center shrink-0"
+              style={{ background: 'rgba(5, 150, 105, 0.1)' }}
+            >
+              <TrendingDown size={18} color="#059669" />
+            </div>
+            <span className="px-2 py-0.5 rounded-[5px] bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-[10px] font-bold uppercase tracking-[0.04em]">
+              {metrics.nbvPct}% Retained
+            </span>
+          </div>
+          <div className="mt-4">
+            <div className="text-[10.5px] font-semibold uppercase tracking-[0.05em] text-[var(--text-muted)]">
+              Net Book Value
+            </div>
+            <div className="text-[22px] font-extrabold font-display text-emerald-600 dark:text-emerald-400 leading-tight mt-1">
+              {formatSar(metrics.totalNbv, true)}
+            </div>
+            <div className="text-[10px] font-medium uppercase tracking-[0.04em] text-[var(--text-muted)] mt-1">
+              Straight-Line Depreciated
+            </div>
+          </div>
+        </div>
+
+        <div
+          onClick={() => navigate('/stores/warehouses')}
+          className="glass-panel rounded-[14px] p-5 cursor-pointer transition-all hover:border-blue-500/35 flex flex-col justify-between min-h-[136px]"
+        >
+          <div className="flex items-start justify-between gap-2">
+            <div
+              className="w-9 h-9 rounded-[10px] flex items-center justify-center shrink-0"
+              style={{ background: 'rgba(37, 99, 235, 0.1)' }}
+            >
+              <MapPin size={18} color="#2563eb" />
+            </div>
+          </div>
+          <div className="mt-4">
+            <div className="text-[10.5px] font-semibold uppercase tracking-[0.05em] text-[var(--text-muted)]">
+              Active Sites
+            </div>
+            <div className="text-[22px] font-extrabold font-display text-[var(--text-primary)] leading-tight mt-1">
+              {metrics.activeSites}
+            </div>
+            <div className="text-[10px] font-medium uppercase tracking-[0.04em] text-[var(--text-muted)] mt-1">
+              HQ, Stores &amp; Projects
+            </div>
+          </div>
+        </div>
+
+        <div
+          onClick={() => navigate('/requests/queue')}
+          className="glass-panel rounded-[14px] p-5 cursor-pointer transition-all hover:border-orange-500/35 flex flex-col justify-between min-h-[136px]"
+        >
+          <div className="flex items-start justify-between gap-2">
+            <div
+              className="w-9 h-9 rounded-[10px] flex items-center justify-center shrink-0"
+              style={{ background: 'rgba(249, 115, 22, 0.1)' }}
+            >
+              <AlertTriangle size={18} color="#f97316" />
+            </div>
+            {metrics.totalAlerts > 0 && (
+              <span className="px-2 py-0.5 rounded-[5px] bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 text-[10px] font-bold uppercase tracking-[0.04em]">
+                Action Due
+              </span>
+            )}
+          </div>
+          <div className="mt-4">
+            <div className="text-[10.5px] font-semibold uppercase tracking-[0.05em] text-[var(--text-muted)]">
+              Open Alerts
+            </div>
+            <div className="text-[22px] font-extrabold font-display text-[var(--text-primary)] leading-tight mt-1">
+              {metrics.totalAlerts}
+            </div>
+            <div className="text-[10px] font-medium uppercase tracking-[0.04em] text-[var(--text-muted)] mt-1">
+              {metrics.underMaint + metrics.complianceIssues} Asset • {metrics.lowStockCount} Low Stock
+            </div>
+          </div>
+        </div>
       </div>
 
-      {/* Charts Row */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <div className="lg:col-span-5 glass-panel p-5">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-[13px] font-bold font-display text-[var(--text-primary)]">{t('siteValuationChart')}</h2>
+      {/* Full-Width Performance Chart Card (mirrors SSC Financial Performance) */}
+      <div className="glass-panel rounded-[14px] p-6">
+        <div className="flex flex-wrap items-start justify-between gap-3 mb-6">
+          <div>
+            <h2 className="text-[13px] font-bold uppercase tracking-[0.05em] text-[var(--text-primary)] font-display m-0">
+              Asset Valuation Overview
+            </h2>
+            <p className="text-[11px] uppercase tracking-[0.04em] text-[var(--text-muted)] mt-0.5 m-0">
+              Acquisition Cost vs Net Book Value by Top Sites (SAR)
+            </p>
+          </div>
+          <div className="flex items-center gap-4 text-[10.5px] font-bold uppercase tracking-[0.05em] text-[var(--text-secondary)]">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-[#f97316]" />
+              Cost
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-slate-400" />
+              Book Value
+            </span>
+          </div>
+        </div>
+
+        <div className="flex gap-4">
+          {/* Y-Axis Labels */}
+          <div className="hidden sm:flex flex-col justify-between text-end text-[10px] font-mono text-[var(--text-muted)] pb-6 w-11 shrink-0">
+            {yTicks.map((tk, i) => (
+              <span key={i}>{fmtShort(tk)}</span>
+            ))}
+          </div>
+
+          {/* Grouped Bars */}
+          <div className="flex-1 min-w-0">
+            <div className="grid grid-cols-4 sm:grid-cols-8 gap-3 sm:gap-5 items-end h-[210px] border-b border-[var(--border-light)] pb-0.5">
+              {topChartSites.map((s) => {
+                const costPct = Math.max(3, Math.round((s.cost / maxSiteCost) * 100));
+                const nbvPct = Math.max(2, Math.round((s.nbv / maxSiteCost) * 100));
+                return (
+                  <div
+                    key={s.id}
+                    onClick={() => navigate(`/stores/warehouses/${s.id}`)}
+                    title={`${s.name} — Cost: ${formatSar(s.cost)} • NBV: ${formatSar(s.nbv)}`}
+                    className="flex flex-col items-center justify-end h-full cursor-pointer group"
+                  >
+                    <div className="flex items-end justify-center gap-1 w-full h-full">
+                      <div
+                        className="w-3 sm:w-4 rounded-t-[4px] bg-[#f97316] group-hover:brightness-110 transition-all"
+                        style={{ height: `${costPct}%` }}
+                      />
+                      <div
+                        className="w-3 sm:w-4 rounded-t-[4px] bg-slate-300 dark:bg-slate-600 group-hover:bg-slate-400 transition-all"
+                        style={{ height: `${nbvPct}%` }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            <div className="grid grid-cols-4 sm:grid-cols-8 gap-3 sm:gap-5 pt-2 text-center">
+              {topChartSites.map((s) => (
+                <span
+                  key={s.id}
+                  className="text-[10.5px] font-medium text-[var(--text-muted)] truncate"
+                >
+                  {s.code}
+                </span>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Full-Width Site & Asset Health Table (mirrors SSC Active Project Health) */}
+      <div className="glass-panel rounded-[14px] overflow-hidden">
+        <div className="px-6 py-4 border-b border-[var(--border-light)] flex items-center justify-between gap-3">
+          <h2 className="text-[13px] font-bold uppercase tracking-[0.05em] text-[var(--text-primary)] font-display m-0">
+            Active Site Health
+          </h2>
+          <button
+            type="button"
+            onClick={() => navigate('/stores/warehouses')}
+            className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-[0.05em] text-[var(--accent-orange)] hover:opacity-80 bg-transparent border-0 cursor-pointer"
+          >
+            <span>View All Sites</span>
+            <ChevronRight size={14} />
+          </button>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full border-collapse text-start">
+            <thead>
+              <tr className="border-b border-[var(--border-light)] bg-[#f8fafc] dark:bg-white/[0.02] text-[10.5px] font-semibold uppercase tracking-[0.05em] text-[var(--text-muted)]">
+                <th className="py-3 px-6 text-start">Site Name</th>
+                <th className="py-3 px-4 text-start">Status</th>
+                <th className="py-3 px-4 text-start">Retention</th>
+                <th className="py-3 px-4 text-end">Assets</th>
+                <th className="py-3 px-4 text-end">Value (SAR)</th>
+                <th className="py-3 px-4 text-end">Book Value</th>
+                <th className="py-3 px-6 text-end">Alerts</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[var(--border-light)] text-[13px]">
+              {siteRows.slice(0, 8).map((s) => {
+                const retentionPct = s.cost > 0 ? Math.round((s.nbv / s.cost) * 100) : 0;
+                return (
+                  <tr
+                    key={s.id}
+                    onClick={() => navigate(`/stores/warehouses/${s.id}`)}
+                    className="cursor-pointer transition-colors hover:bg-[#f8fafc] dark:hover:bg-white/[0.03]"
+                  >
+                    <td className="py-3.5 px-6">
+                      <div className="font-semibold text-[var(--text-primary)]">{s.name}</div>
+                      <div className="text-[10.5px] font-mono text-[var(--text-muted)]">{s.code}</div>
+                    </td>
+                    <td className="py-3.5 px-4">
+                      <span
+                        className={`inline-block px-2 py-0.5 rounded-[4px] border text-[10px] font-bold uppercase tracking-[0.04em] ${
+                          s.isActive
+                            ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20'
+                            : 'bg-slate-500/10 text-slate-500 border-slate-500/20'
+                        }`}
+                      >
+                        {s.isActive ? 'Active' : 'Inactive'}
+                      </span>
+                    </td>
+                    <td className="py-3.5 px-4">
+                      <div className="flex items-center gap-2 min-w-[100px]">
+                        <div className="h-1.5 flex-1 rounded-full bg-slate-200/80 dark:bg-white/10 overflow-hidden">
+                          <div
+                            className="h-full rounded-full bg-[#f97316]"
+                            style={{ width: `${retentionPct}%` }}
+                          />
+                        </div>
+                        <span className="text-[10.5px] font-mono text-[var(--text-muted)] w-8 text-end">
+                          {retentionPct}%
+                        </span>
+                      </div>
+                    </td>
+                    <td className="py-3.5 px-4 text-end font-mono font-semibold text-[var(--text-primary)]">
+                      {s.count.toLocaleString()}
+                    </td>
+                    <td className="py-3.5 px-4 text-end font-mono font-semibold text-[var(--text-primary)]">
+                      {formatSar(s.cost)}
+                    </td>
+                    <td className="py-3.5 px-4 text-end font-mono text-[var(--text-secondary)]">
+                      {formatSar(s.nbv)}
+                    </td>
+                    <td className="py-3.5 px-6 text-end">
+                      {s.alerts > 0 ? (
+                        <span className="inline-block px-2 py-0.5 rounded-[4px] bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/25 text-[10px] font-bold font-mono">
+                          {s.alerts}
+                        </span>
+                      ) : (
+                        <span className="text-xs font-mono text-[var(--text-muted)]">—</span>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Subtle Bottom Row: Pending Approvals + Recent Activity */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div className="lg:col-span-7 glass-panel rounded-[14px] overflow-hidden">
+          <div className="px-6 py-4 border-b border-[var(--border-light)] flex items-center justify-between gap-3">
+            <h2 className="text-[13px] font-bold uppercase tracking-[0.05em] text-[var(--text-primary)] font-display m-0">
+              Pending Approvals
+            </h2>
             <button
               type="button"
-              onClick={() => navigate('/warehouses')}
-              className="text-xs font-semibold text-orange-500 hover:text-orange-400 flex items-center gap-1"
+              onClick={() => navigate('/requests/queue')}
+              className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-[0.05em] text-[var(--accent-orange)] hover:opacity-80 bg-transparent border-0 cursor-pointer"
             >
-              <span>14 Sites</span>
-              <ArrowRight size={13} />
+              <span>View All Requests</span>
+              <ChevronRight size={14} />
             </button>
           </div>
-          <div className="space-y-2.5">
-            {siteValuation.map((site) => {
-              const pct = Math.max(4, Math.round((site.cost / maxSiteCost) * 100));
-              return (
-                <div key={site.id} className="space-y-1">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold text-slate-700 dark:text-slate-200 truncate">
-                      <span className="font-mono text-orange-500 me-1.5">{site.code}</span>
-                      {site.name}
-                    </span>
-                    <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400 shrink-0">
-                      {site.count} • {formatSar(site.cost, true)}
-                    </span>
-                  </div>
-                  <div className="h-2 w-full rounded-full bg-slate-100 dark:bg-white/5 overflow-hidden">
-                    <div
-                      className="h-full rounded-full bg-gradient-to-r from-orange-500 to-amber-400 transition-all duration-500"
-                      style={{ width: `${pct}%` }}
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* 5-Year NBV Forecast Curve */}
-        <div className="lg:col-span-3 glass-panel p-5 flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between mb-1">
-              <h2 className="text-[13px] font-bold font-display text-[var(--text-primary)] flex items-center gap-1.5">
-                <TrendingUp size={15} className="text-[var(--accent-cyan)]" />
-                <span>5-Year NBV Forecast</span>
-              </h2>
-            </div>
-            <p className="text-[11px] text-[var(--text-secondary)] mb-4">Projected Straight-Line Book Value (SAR)</p>
-          </div>
-
-          <div className="flex items-end justify-between gap-2 h-44 pt-4">
-            {metrics.nbvForecast.map((pt) => {
-              const hPct = Math.max(12, Math.round((pt.nbv / maxForecastNbv) * 100));
-              return (
-                <div key={pt.yearLabel} className="flex-1 flex flex-col items-center gap-1.5 h-full justify-end">
-                  <span className="text-[9.5px] font-mono font-bold text-slate-600 dark:text-slate-300">
-                    {formatSar(pt.nbv, true).replace(' SAR', '')}
-                  </span>
-                  <div
-                    className="w-full rounded-t-md bg-gradient-to-t from-sky-600 to-cyan-400 transition-all duration-500"
-                    style={{ height: `${hPct}%` }}
-                  />
-                  <span className="text-[10px] font-mono text-slate-500">{pt.yearLabel}</span>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Category Breakdown */}
-        <div className="lg:col-span-4 glass-panel p-5">
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="text-[13px] font-bold font-display text-[var(--text-primary)]">{t('categoryBreakdown')}</h2>
-            <span className="text-[11px] font-mono text-[var(--text-muted)]">{scopedAssets.length} items</span>
-          </div>
-          <div className="space-y-2 max-h-[260px] overflow-y-auto pe-1">
-            {categoryBreakdown.map((cat) => {
-              const pct = Math.round((cat.count / Math.max(1, scopedAssets.length)) * 100);
-              return (
+          <div className="divide-y divide-[var(--border-light)]">
+            {pendingPreview.length === 0 ? (
+              <div className="px-6 py-8 text-center text-xs text-[var(--text-muted)]">
+                All caught up — no requests waiting for approval.
+              </div>
+            ) : (
+              pendingPreview.map((item) => (
                 <div
-                  key={cat.category}
-                  className="flex items-center justify-between p-2.5 rounded-[8px] bg-slate-50/80 dark:bg-white/[0.02] border border-[var(--border-light)]"
+                  key={item.id}
+                  onClick={() => navigate('/requests/queue')}
+                  className="px-6 py-3.5 flex items-center justify-between gap-4 cursor-pointer hover:bg-[#f8fafc] dark:hover:bg-white/[0.03] transition-colors"
                 >
                   <div className="min-w-0">
-                    <div className="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate">
-                      {cat.category}
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono text-xs font-bold text-[var(--accent-orange)]">
+                        {item.refNo}
+                      </span>
+                      <span className="text-[10px] font-semibold uppercase tracking-[0.04em] text-[var(--text-muted)]">
+                        {item.type}
+                      </span>
                     </div>
-                    <div className="text-[10.5px] text-slate-500 font-mono">{formatSar(cat.cost)}</div>
+                    <div className="text-xs text-[var(--text-secondary)] truncate mt-0.5">
+                      {item.label}
+                    </div>
                   </div>
-                  <div className="text-end shrink-0 ms-3">
-                    <div className="text-sm font-extrabold font-display text-orange-500">{cat.count}</div>
-                    <div className="text-[10px] text-slate-500">{pct}%</div>
-                  </div>
+                  <span className="font-mono text-xs font-semibold text-[var(--text-primary)] whitespace-nowrap shrink-0">
+                    {formatSar(item.value)}
+                  </span>
                 </div>
-              );
-            })}
+              ))
+            )}
           </div>
         </div>
-      </div>
 
-      {/* Bottom Row: Actionable Alerts + Live Activity Feed with Diffs */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <div className="lg:col-span-6 glass-panel p-5">
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="text-[13px] font-bold font-display text-[var(--text-primary)] flex items-center gap-2">
-              <AlertTriangle size={16} className="text-[var(--accent-amber)]" />
-              <span>{t('actionableAlerts')}</span>
+        <div className="lg:col-span-5 glass-panel rounded-[14px] overflow-hidden">
+          <div className="px-6 py-4 border-b border-[var(--border-light)] flex items-center justify-between gap-3">
+            <h2 className="text-[13px] font-bold uppercase tracking-[0.05em] text-[var(--text-primary)] font-display m-0">
+              Recent Activity
             </h2>
+            <span className="text-[10.5px] font-mono text-[var(--text-muted)]">Latest 4</span>
           </div>
-          <div className="space-y-2">
-            {complianceAlertList.map((al, i) => (
-              <div
-                key={`${al.assetCode}-${al.cert}-${i}`}
-                onClick={() => navigate('/maintenance')}
-                className="flex items-center justify-between p-2.5 rounded-[8px] border border-[var(--border-light)] hover:border-[var(--accent-orange)] cursor-pointer transition-colors"
-              >
+          <div className="divide-y divide-[var(--border-light)]">
+            {data.activityLogs.slice(0, 4).map((log) => (
+              <div key={log.id} className="px-6 py-3.5 flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <div className="text-xs font-semibold text-[var(--text-primary)] truncate">
-                    <span className="font-mono text-[var(--accent-orange)] me-1.5">{al.assetCode}</span>
-                    {al.cert} — {al.desc}
+                  <div className="text-xs font-medium text-[var(--text-primary)] truncate">
+                    {log.summary}
                   </div>
-                  <div className="text-[10.5px] text-[var(--text-muted)] font-mono">Expiry: {al.expiry}</div>
+                  <div className="text-[10.5px] text-[var(--text-muted)] mt-0.5">
+                    {log.performed_by}
+                  </div>
                 </div>
-                <span
-                  className={`px-2 py-0.5 rounded-[4px] text-[10px] font-mono font-bold uppercase tracking-[0.04em] border shrink-0 ${
-                    al.status === 'expired'
-                      ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/25'
-                      : 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/25'
-                  }`}
-                >
-                  {al.deltaLabel}
+                <span className="text-[10px] font-mono text-[var(--text-muted)] shrink-0">
+                  {new Date(log.created_at).toLocaleDateString()}
                 </span>
               </div>
             ))}
-            {metrics.lowStockAlerts.slice(0, 4).map((stk) => {
-              const item = data.consumableItems.find((i) => i.id === stk.item_id);
-              const wh = data.warehouses.find((w) => w.id === stk.warehouse_id);
-              if (!item) return null;
-              return (
-                <div
-                  key={stk.id}
-                  onClick={() => navigate(`/consumables?restockItemId=${item.id}&whId=${stk.warehouse_id}`)}
-                  className="flex items-center justify-between p-2.5 rounded-lg border border-rose-500/20 bg-rose-500/5 hover:border-rose-500/50 cursor-pointer"
-                >
-                  <div className="min-w-0">
-                    <div className="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate">
-                      <span className="font-mono text-rose-500 me-1.5">{item.sku}</span>
-                      {lang === 'ar' ? item.name_ar : item.name}
-                    </div>
-                    <div className="text-[10.5px] text-slate-500">
-                      {wh?.code} • On hand: <strong>{stk.qty_on_hand}</strong> / Reorder: {item.reorder_level} {item.unit}
-                    </div>
-                  </div>
-                  <span className="px-2 py-0.5 rounded-[4px] text-[10px] font-bold uppercase bg-emerald-600 text-white shrink-0">
-                    Restock →
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Live Activity Feed with Before -> After Diffs */}
-        <div className="lg:col-span-6 glass-panel p-5">
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="text-[13px] font-bold font-display text-[var(--text-primary)] flex items-center gap-2">
-              <Activity size={16} className="text-[var(--accent-orange)]" />
-              <span>{t('liveActivityFeed')}</span>
-            </h2>
-            <span className="text-[10.5px] font-mono text-[var(--text-muted)]">{data.activityLogs.length} events</span>
-          </div>
-          <div className="space-y-2 max-h-[340px] overflow-y-auto pe-1">
-            {data.activityLogs.slice(0, 12).map((log) => (
-              <div
-                key={log.id}
-                className="p-2.5 rounded-[8px] bg-slate-50/80 dark:bg-white/[0.02] border border-[var(--border-light)] space-y-1.5"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="px-1.5 py-0.5 rounded text-[9.5px] font-mono font-bold bg-orange-500/10 text-orange-500">
-                        {log.event_type}
-                      </span>
-                      <span className="text-[10.5px] text-slate-500">{log.performed_by}</span>
-                    </div>
-                    <p className="text-xs text-slate-700 dark:text-slate-200 mt-1">{log.summary}</p>
-                  </div>
-                  <span className="text-[10px] font-mono text-slate-400 shrink-0">
-                    {new Date(log.created_at).toLocaleDateString()}
-                  </span>
-                </div>
-                {log.diffs && log.diffs.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5 pt-0.5">
-                    {log.diffs.map((d, idx) => (
-                      <span
-                        key={idx}
-                        className="px-2 py-0.5 rounded bg-white dark:bg-white/5 border border-wms-border-subtle font-mono text-[10px] text-slate-600 dark:text-slate-300"
-                      >
-                        <strong>{d.field}:</strong> {d.before} → <span className="text-orange-500 font-bold">{d.after}</span>
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </div>
-            ))}
           </div>
         </div>
       </div>
-
-      {/* Data Completeness & Tagging Queue */}
-      {(() => {
-        const missingSerial = scopedAssets.filter((a) => a.tracking_type === 'serialized' && !a.serial_no).length;
-        const missingCost = scopedAssets.filter((a) => !a.cost).length;
-        const missingDate = scopedAssets.filter((a) => !a.purchase_date).length;
-        const genericCustodian = scopedAssets.filter((a) => {
-          const c = (a.custodian_name || '').trim().toUpperCase();
-          return !c || ['SITE', 'STORE KEEPER', 'STOREKEEPER', 'STORE', 'EMPTY', 'NOBODY', 'EMTY'].includes(c);
-        }).length;
-        return (
-          <div className="glass-panel p-5 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 className="text-[13px] font-bold font-display text-[var(--text-primary)]">
-                  Data Completeness & Accountability Queue
-                </h2>
-                <p className="text-[11px] text-[var(--text-secondary)]">
-                  Gaps carried over from Excel sheets — resolve during site audits and handovers
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => navigate('/assets')}
-                className="text-xs font-semibold text-[var(--accent-orange)] hover:opacity-80 flex items-center gap-1"
-              >
-                <span>Open Asset Register</span>
-                <ArrowRight size={13} />
-              </button>
-            </div>
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-              <div className="p-3 rounded-[8px] border border-[var(--border-light)] bg-slate-50/80 dark:bg-white/[0.02]">
-                <div className="text-[10px] uppercase tracking-[0.04em] text-[var(--text-secondary)] font-semibold">Missing Serial No.</div>
-                <div className="text-lg font-extrabold font-mono text-[var(--accent-amber)] mt-0.5">{missingSerial}</div>
-              </div>
-              <div className="p-3 rounded-[8px] border border-[var(--border-light)] bg-slate-50/80 dark:bg-white/[0.02]">
-                <div className="text-[10px] uppercase tracking-[0.04em] text-[var(--text-secondary)] font-semibold">Unassigned / Generic Custodian</div>
-                <div className="text-lg font-extrabold font-mono text-[var(--accent-ruby)] mt-0.5">{genericCustodian}</div>
-              </div>
-              <div className="p-3 rounded-[8px] border border-[var(--border-light)] bg-slate-50/80 dark:bg-white/[0.02]">
-                <div className="text-[10px] uppercase tracking-[0.04em] text-[var(--text-secondary)] font-semibold">Missing Acquisition Cost</div>
-                <div className="text-lg font-extrabold font-mono text-[var(--accent-cyan)] mt-0.5">{missingCost}</div>
-              </div>
-              <div className="p-3 rounded-[8px] border border-[var(--border-light)] bg-slate-50/80 dark:bg-white/[0.02]">
-                <div className="text-[10px] uppercase tracking-[0.04em] text-[var(--text-secondary)] font-semibold">Missing Purchase Date</div>
-                <div className="text-lg font-extrabold font-mono text-[var(--text-primary)] mt-0.5">{missingDate}</div>
-              </div>
-            </div>
-          </div>
-        );
-      })()}
     </div>
   );
 };

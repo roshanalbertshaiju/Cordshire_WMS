@@ -603,7 +603,7 @@ export const AssetsPage: React.FC<AssetsPageProps> = ({ excludeFleet = false }) 
     showToast({
       type: 'success',
       title: 'Excel Import Complete',
-      message: `${res.inserted} added, ${res.updated} updated (${importStats.sanitized} tokens sanitized).`,
+      message: `${res.inserted} added, ${res.updated} updated (${importStats.sanitized} entries cleaned).`,
     });
     setImportPreview([]);
     setImportWorkbook(null);
@@ -1497,7 +1497,7 @@ export const AssetsPage: React.FC<AssetsPageProps> = ({ excludeFleet = false }) 
                   onChange={(e) => setImportMode(e.target.value as 'upsert' | 'append')}
                   className="glass-input w-full"
                 >
-                  <option value="upsert">Upsert / Reconcile (Update existing Asset IDs)</option>
+                  <option value="upsert">Update existing &amp; add new assets</option>
                   <option value="append">Append Only (Auto-suffix duplicates)</option>
                 </select>
               </div>
@@ -1510,7 +1510,7 @@ export const AssetsPage: React.FC<AssetsPageProps> = ({ excludeFleet = false }) 
                 <div className="flex items-center gap-2 font-semibold">
                   <CheckCircle2 size={16} />
                   <span>
-                    Ready: {importStats.total} assets ({importStats.sanitized} tokens sanitized, {importStats.mergedFilled} merged cells filled)
+                    Ready: {importStats.total} assets ({importStats.sanitized} entries cleaned, {importStats.mergedFilled} blank cells filled)
                   </span>
                 </div>
                 <button

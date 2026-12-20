@@ -335,7 +335,7 @@ export const RequestsPage: React.FC<RequestsPageProps> = ({ activeTab }) => {
               disabled={!canApprove || isSelf}
               onClick={() => handleDecision(r, 'approved')}
               className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[6px] border border-emerald-500/35 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 disabled:opacity-40 text-[11px] font-semibold whitespace-nowrap transition-colors"
-              title={isSelf ? 'Maker-Checker: cannot approve own request' : 'Approve'}
+              title={isSelf ? 'You cannot approve your own request' : 'Approve'}
             >
               <CheckCircle2 size={12} /> Approve
             </button>
@@ -344,7 +344,7 @@ export const RequestsPage: React.FC<RequestsPageProps> = ({ activeTab }) => {
               disabled={!canApprove || isSelf}
               onClick={() => openPendingDrawer(r, true)}
               className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[6px] border border-rose-500/35 text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 disabled:opacity-40 text-[11px] font-semibold whitespace-nowrap transition-colors"
-              title={isSelf ? 'Maker-Checker: cannot reject own request' : 'Reject (optional reason)'}
+              title={isSelf ? 'You cannot reject your own request' : 'Reject (optional reason)'}
             >
               <XCircle size={12} /> Reject
             </button>
@@ -377,12 +377,12 @@ export const RequestsPage: React.FC<RequestsPageProps> = ({ activeTab }) => {
     },
     history: {
       title: 'Audit Trail & Approval History',
-      subtitle: 'Immutable decision log with approver identity, SAR value, rejection reasons, and timestamps.',
+      subtitle: 'Complete decision log with approver identity, SAR value, rejection reasons, and timestamps.',
       icon: History,
     },
     governance: {
       title: 'Governance & Approval Thresholds',
-      subtitle: 'Configure Maker-Checker enforcement and SAR thresholds across Ruwa Asset Hub.',
+      subtitle: 'Configure approval rules and SAR thresholds across Ruwa Asset Hub.',
       icon: Sliders,
     },
   }[activeTab];
@@ -601,7 +601,7 @@ export const RequestsPage: React.FC<RequestsPageProps> = ({ activeTab }) => {
 
       {activeTab === 'queue' && (
         <div className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <StatCard
               label="Pending Approvals"
               value={pendingQueueAll.length}
@@ -617,16 +617,9 @@ export const RequestsPage: React.FC<RequestsPageProps> = ({ activeTab }) => {
               accent="sky"
             />
             <StatCard
-              label="Maker-Checker Policy"
-              value={gov.enforce_maker_checker ? 'Enforced' : 'Relaxed'}
-              sub="Self-approval guard"
-              icon={ShieldCheck}
-              accent="emerald"
-            />
-            <StatCard
               label="Decisions Recorded"
               value={(data.approvalDecisions || []).length}
-              sub="Immutable audit trail"
+              sub="Complete decision log"
               icon={History}
               accent="blue"
             />
@@ -764,7 +757,7 @@ export const RequestsPage: React.FC<RequestsPageProps> = ({ activeTab }) => {
           <div className="space-y-3">
             <label className="flex items-center justify-between gap-3 p-3 rounded-xl border border-wms-border-subtle">
               <div>
-                <div className="font-bold text-slate-900 dark:text-white">Enforce Maker-Checker Rule</div>
+                <div className="font-bold text-slate-900 dark:text-white">Prevent Self-Approval</div>
                 <div className="text-slate-500 text-[11px]">Prevent requestors from approving their own transfers or MIRs</div>
               </div>
               <input
@@ -945,10 +938,10 @@ export const RequestsPage: React.FC<RequestsPageProps> = ({ activeTab }) => {
                   />
                   <DetailCard label="Estimated Value" value={formatSar(amountSar)} mono />
                   <DetailCard
-                    label="Maker-Checker"
+                    label="Approval Rule"
                     value={
                       !isPending
-                        ? 'Logged in Audit Trail'
+                        ? 'Logged in Decision History'
                         : isSelf
                         ? 'Self-Approval Blocked'
                         : 'Eligible to Decide'

@@ -1,5 +1,4 @@
 import React, { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import {
   Search,
   SlidersHorizontal,
@@ -10,8 +9,6 @@ import {
   Unlock,
   CheckCircle2,
   ShieldCheck,
-  LogIn,
-  RotateCcw,
   Trash2,
   UserCheck,
   Ban,
@@ -33,7 +30,6 @@ import { useAssetHub } from '../store/assetHubStore';
 import { useLanguage } from '../context/LanguageContext';
 import { useToast } from '../context/ToastContext';
 import { APP_MODULES } from '../config/modules';
-import { ConfirmDialog } from '../components/common/ConfirmDialog';
 
 const ROLE_ORDER: { role: UserRole; label: string }[] = [
   { role: 'executive_director', label: 'Exec. Director' },
@@ -52,19 +48,16 @@ export const UsersPage: React.FC = () => {
     addUser,
     updateUser,
     removeUser,
-    resetUsers,
   } = useAuth();
-  const { data, resetDemoData } = useAssetHub();
+  const { data } = useAssetHub();
   const { lang, t } = useLanguage();
   const { showToast } = useToast();
-  const navigate = useNavigate();
 
   const [search, setSearch] = useState('');
   const [showFilters, setShowFilters] = useState(false);
   const [roleFilter, setRoleFilter] = useState<'all' | UserRole>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
   const [showMatrices, setShowMatrices] = useState(false);
-  const [confirmReset, setConfirmReset] = useState(false);
 
   // Side Drawer state (matches SSC ERP Employee slide-over drawer)
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -264,7 +257,7 @@ export const UsersPage: React.FC = () => {
     },
     {
       feature: 'Approve / Reject Requests, Reverse GRN & Return MIR',
-      note: 'Maker-Checker enforced for Warehouse Manager',
+      note: 'No self-approvals for Warehouse Manager',
       values: { executive_director: true, admin: true, warehouse_manager: true, storekeeper: false, maintenance_tech: false, viewer: false },
     },
     {
@@ -638,22 +631,8 @@ export const UsersPage: React.FC = () => {
             className="inline-flex items-center gap-1 font-semibold text-[var(--accent-orange)] hover:underline"
           >
             <ShieldCheck size={13} />
-            <span>{showMatrices ? 'Hide RBAC Matrix' : 'View RBAC Matrix'}</span>
+            <span>{showMatrices ? 'Hide Permissions Matrix' : 'View Permissions Matrix'}</span>
             {showMatrices ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
-          </button>
-          <button
-            type="button"
-            onClick={() => navigate('/login')}
-            className="inline-flex items-center gap-1 font-semibold hover:text-[var(--accent-orange)]"
-          >
-            <LogIn size={12} /> Preview Login
-          </button>
-          <button
-            type="button"
-            onClick={() => setConfirmReset(true)}
-            className="inline-flex items-center gap-1 font-semibold text-rose-500 hover:underline"
-          >
-            <RotateCcw size={12} /> Reset Demo Data
           </button>
         </div>
       </div>
@@ -813,7 +792,7 @@ export const UsersPage: React.FC = () => {
                   <p className="text-[12px] text-[var(--text-muted)] m-0 mt-0.5 truncate">
                     {editingUser
                       ? editingUser.email
-                      : 'Assign an RBAC role, unlocked modules, and site scope.'}
+                      : 'Assign a role, unlocked modules, and site scope.'}
                   </p>
                 </div>
               </div>
@@ -855,7 +834,7 @@ export const UsersPage: React.FC = () => {
                   }`}
                 >
                   <PencilLine size={14} />
-                  <span>Edit Profile &amp; RBAC</span>
+                  <span>Edit Profile &amp; Access</span>
                 </button>
               </div>
             )}
@@ -962,7 +941,7 @@ export const UsersPage: React.FC = () => {
                   {/* Section 2: Module Access Snapshot */}
                   <div className="space-y-3">
                     <div className="text-[11px] font-bold uppercase tracking-[0.05em] text-[var(--text-primary)]">
-                      2. Module Access (RBAC Lock Status)
+                      2. Module Access
                     </div>
                     <div className="grid grid-cols-2 gap-2.5">
                       {APP_MODULES.map((mod) => {
@@ -1104,7 +1083,7 @@ export const UsersPage: React.FC = () => {
                         />
                       </div>
                       <div>
-                        <label className="fleet-form-label">RBAC Role *</label>
+                        <label className="fleet-form-label">Role *</label>
                         <select
                           value={fRole}
                           onChange={(e) => handleRoleSelectInModal(e.target.value as UserRole)}
@@ -1249,18 +1228,6 @@ export const UsersPage: React.FC = () => {
         </div>
       )}
 
-      <ConfirmDialog
-        open={confirmReset}
-        onClose={() => setConfirmReset(false)}
-        onConfirm={() => {
-          resetUsers();
-          resetDemoData();
-        }}
-        title="Reset Demo Data & Users?"
-        message="This will clear custom users, module overrides, and local edits, restoring the default RUWA seed."
-        confirmLabel="Reset All"
-        danger
-      />
     </div>
   );
 };
