@@ -95,6 +95,17 @@ export const APP_MODULES: ModuleDef[] = [
     ],
   },
   {
+    id: 'users',
+    labelKey: 'modUsers',
+    basePath: '/users',
+    defaultPath: '/users/roles',
+    icon: ShieldCheck,
+    submodules: [
+      { id: 'roles', labelKey: 'subUsersRoles', path: '/users/roles', icon: ShieldCheck },
+      { id: 'custodians', labelKey: 'subUsersCustodians', path: '/users/custodians', icon: Users },
+    ],
+  },
+  {
     id: 'assets',
     labelKey: 'modAssets',
     basePath: '/assets',
@@ -226,17 +237,6 @@ export const APP_MODULES: ModuleDef[] = [
       { id: 'handovers', labelKey: 'subRepHandovers', path: '/reports/handovers', icon: FileSignature },
       { id: 'maintenance', labelKey: 'subRepMaintenance', path: '/reports/maintenance', icon: Wrench },
       { id: 'consumables', labelKey: 'subRepConsumables', path: '/reports/consumables', icon: PackageCheck },
-    ],
-  },
-  {
-    id: 'users',
-    labelKey: 'modUsers',
-    basePath: '/users',
-    defaultPath: '/users/roles',
-    icon: ShieldCheck,
-    submodules: [
-      { id: 'roles', labelKey: 'subUsersRoles', path: '/users/roles', icon: ShieldCheck },
-      { id: 'custodians', labelKey: 'subUsersCustodians', path: '/users/custodians', icon: Users },
     ],
   },
 ];

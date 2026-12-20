@@ -12,6 +12,8 @@ import {
   Trash2,
   BookOpen,
   ArrowLeftRight,
+  RotateCcw,
+  XCircle,
 } from 'lucide-react';
 import { RowActionMenu } from '../components/common/RowActionMenu';
 import { useAssetHub } from '../store/assetHubStore';
@@ -546,40 +548,40 @@ export const ConsumablesPage: React.FC<ConsumablesPageProps> = ({ forcedTab, emb
       key: 'act',
       header: t('actions'),
       render: (g) => (
-        <div className="flex items-center gap-1.5">
-          {canManageConsumables && g.status === 'draft' && (
-            <button
-              type="button"
-              onClick={() => {
+        <RowActionMenu
+          ariaLabel={`Actions for ${g.grn_no}`}
+          items={[
+            {
+              key: 'post',
+              label: t('postGrn'),
+              icon: CheckCircle2,
+              tone: 'success',
+              hidden: !(canManageConsumables && g.status === 'draft'),
+              onClick: () => {
                 const res = postGrn(g.id, currentUser.fullName);
                 if (!res.ok) showToast({ type: 'error', title: 'Post GRN Failed', message: res.error });
-              }}
-              className="px-2 py-1 rounded bg-emerald-500/15 text-emerald-500 font-semibold"
-            >
-              {t('postGrn')}
-            </button>
-          )}
-          {canApproveRequests && g.status === 'posted' && (
-            <button
-              type="button"
-              onClick={() => {
+              },
+            },
+            {
+              key: 'slip',
+              label: 'Print Slip',
+              icon: Printer,
+              onClick: () => setPrintSlip({ kind: 'GRN', data: g }),
+            },
+            {
+              key: 'reverse',
+              label: 'Reverse GRN',
+              icon: RotateCcw,
+              tone: 'danger',
+              hidden: !(canApproveRequests && g.status === 'posted'),
+              onClick: () => {
                 const res = reverseGrn(g.id, currentUser.fullName);
                 if (!res.ok) showToast({ type: 'error', title: 'Reverse GRN Blocked', message: res.error });
                 else showToast({ type: 'info', title: `Reversed ${g.grn_no}` });
-              }}
-              className="px-2 py-1 rounded bg-rose-500/15 text-rose-500 font-semibold"
-            >
-              Reverse
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() => setPrintSlip({ kind: 'GRN', data: g })}
-            className="px-2 py-1 rounded border border-wms-border-subtle flex items-center gap-1"
-          >
-            <Printer size={11} /> Slip
-          </button>
-        </div>
+              },
+            },
+          ]}
+        />
       ),
     },
   ];
@@ -608,63 +610,60 @@ export const ConsumablesPage: React.FC<ConsumablesPageProps> = ({ forcedTab, emb
         const requireApproval = data.governanceSettings?.require_mir_approval ?? true;
         const canIssue = m.status === 'approved' || (!requireApproval && m.status === 'requested');
         return (
-          <div className="flex items-center gap-1.5">
-            {canApproveRequests && m.status === 'requested' && (
-              <button
-                type="button"
-                onClick={() => {
+          <RowActionMenu
+            ariaLabel={`Actions for ${m.mir_no}`}
+            items={[
+              {
+                key: 'approve',
+                label: 'Approve',
+                icon: CheckCircle2,
+                tone: 'primary',
+                hidden: !(canApproveRequests && m.status === 'requested'),
+                onClick: () => {
                   const res = approveMir(m.id, currentUser.fullName);
                   if (!res.ok) showToast({ type: 'error', title: 'Approval Blocked', message: res.error });
                   else showToast({ type: 'success', title: `Approved ${m.mir_no}` });
-                }}
-                className="px-2 py-1 rounded bg-sky-500/15 text-sky-500 font-semibold"
-              >
-                Approve
-              </button>
-            )}
-            {canApproveRequests && (m.status === 'requested' || m.status === 'approved') && (
-              <button
-                type="button"
-                onClick={() => {
-                  const res = rejectMir(m.id, 'Rejected by supervisor', currentUser.fullName);
-                  if (!res.ok) showToast({ type: 'error', title: 'Rejection Blocked', message: res.error });
-                  else showToast({ type: 'info', title: `Rejected ${m.mir_no}` });
-                }}
-                className="px-2 py-1 rounded bg-rose-500/15 text-rose-500 font-semibold"
-              >
-                Reject
-              </button>
-            )}
-            {canManageConsumables && canIssue && (
-              <button
-                type="button"
-                onClick={() => handleIssueMir(m.id)}
-                className="px-2 py-1 rounded bg-emerald-500/15 text-emerald-500 font-semibold flex items-center gap-1"
-              >
-                <CheckCircle2 size={11} /> {t('issueMir')}
-              </button>
-            )}
-            {canApproveRequests && m.status === 'issued' && (
-              <button
-                type="button"
-                onClick={() => {
+                },
+              },
+              {
+                key: 'issue',
+                label: t('issueMir'),
+                icon: CheckCircle2,
+                tone: 'success',
+                hidden: !(canManageConsumables && canIssue),
+                onClick: () => handleIssueMir(m.id),
+              },
+              {
+                key: 'slip',
+                label: 'Print Slip',
+                icon: Printer,
+                onClick: () => setPrintSlip({ kind: 'MIR', data: m }),
+              },
+              {
+                key: 'return',
+                label: 'Return to Store',
+                icon: RotateCcw,
+                hidden: !(canApproveRequests && m.status === 'issued'),
+                onClick: () => {
                   const res = returnMir(m.id, currentUser.fullName);
                   if (!res.ok) showToast({ type: 'error', title: 'Return Failed', message: res.error });
                   else showToast({ type: 'info', title: `Returned ${m.mir_no} to Store` });
-                }}
-                className="px-2 py-1 rounded bg-amber-500/15 text-amber-500 font-semibold"
-              >
-                Return
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => setPrintSlip({ kind: 'MIR', data: m })}
-              className="px-2 py-1 rounded border border-wms-border-subtle flex items-center gap-1"
-            >
-              <Printer size={11} /> Slip
-            </button>
-          </div>
+                },
+              },
+              {
+                key: 'reject',
+                label: 'Reject',
+                icon: XCircle,
+                tone: 'danger',
+                hidden: !(canApproveRequests && (m.status === 'requested' || m.status === 'approved')),
+                onClick: () => {
+                  const res = rejectMir(m.id, 'Rejected by supervisor', currentUser.fullName);
+                  if (!res.ok) showToast({ type: 'error', title: 'Rejection Blocked', message: res.error });
+                  else showToast({ type: 'info', title: `Rejected ${m.mir_no}` });
+                },
+              },
+            ]}
+          />
         );
       },
     },

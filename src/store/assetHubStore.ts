@@ -560,9 +560,9 @@ interface AssetHubContextType {
   data: AssetHubSeedData;
   resetDemoData: () => void;
   // Assets
-  addAsset: (asset: Omit<Asset, 'id' | 'asset_number' | 'updated_at'>, actor: string) => Asset;
+  addAsset: (asset: Omit<Asset, 'id' | 'asset_number' | 'updated_at'>, actor: string) => Asset | null;
   // Warehouses
-  addWarehouse: (input: Omit<Warehouse, 'id'>, actor: string) => Warehouse;
+  addWarehouse: (input: Omit<Warehouse, 'id'>, actor: string) => Warehouse | null;
   updateWarehouse: (id: string, patch: Partial<Omit<Warehouse, 'id'>>, actor: string) => void;
   toggleWarehouseActive: (id: string, actor: string) => ActionResult;
   updateAsset: (id: string, patch: Partial<Asset>, actor: string) => ActionResult;
@@ -736,7 +736,7 @@ interface AssetHubContextType {
     actor: string
   ) => void;
   removeAssetAttachment: (assetId: string, attachmentId: string, actor: string) => void;
-  startSiteAudit: (input: { title: string; warehouseId: string; actor: string }) => SiteAudit;
+  startSiteAudit: (input: { title: string; warehouseId: string; actor: string }) => SiteAudit | null;
   markAuditItem: (auditId: string, assetId: string, result: AuditItemStatus, note?: string, countedQty?: number | null) => ActionResult;
   completeSiteAudit: (auditId: string, actor: string) => ActionResult;
   // Fleet (Fuel, Traffic Violations, Regularization & Renewals)
@@ -849,7 +849,8 @@ export const AssetHubProvider: React.FC<{ children: ReactNode }> = ({ children }
     setData(initialSeed);
   }, []);
 
-  const addWarehouse = useCallback((input: Omit<Warehouse, 'id'>, actor: string) => {
+  const addWarehouse = useCallback((input: Omit<Warehouse, 'id'>, actor: string): Warehouse | null => {
+    if (!canWriteAssets) return null;
     const created: Warehouse = {
       ...input,
       id: uid('wh'),
@@ -866,9 +867,10 @@ export const AssetHubProvider: React.FC<{ children: ReactNode }> = ({ children }
       ),
     }));
     return created;
-  }, []);
+  }, [canWriteAssets]);
 
   const updateWarehouse = useCallback((id: string, patch: Partial<Omit<Warehouse, 'id'>>, actor: string) => {
+    if (!canWriteAssets) return;
     setData((prev) => {
       const target = prev.warehouses.find((w) => w.id === id);
       if (!target) return prev;
@@ -886,7 +888,7 @@ export const AssetHubProvider: React.FC<{ children: ReactNode }> = ({ children }
         ),
       };
     });
-  }, []);
+  }, [canWriteAssets]);
 
   const toggleWarehouseActive = useCallback((id: string, actor: string): ActionResult => {
     if (!canWriteAssets) return { ok: false, error: 'Insufficient role to toggle warehouse status.' };
@@ -930,7 +932,8 @@ export const AssetHubProvider: React.FC<{ children: ReactNode }> = ({ children }
     return { ok: true };
   }, [canWriteAssets, data.warehouses, data.assets, data.transfers, data.consumableStock, data.maintenanceOrders, data.mirs, data.siteAudits]);
 
-  const addAsset = useCallback((input: Omit<Asset, 'id' | 'asset_number' | 'updated_at'>, actor: string) => {
+  const addAsset = useCallback((input: Omit<Asset, 'id' | 'asset_number' | 'updated_at'>, actor: string): Asset | null => {
+    if (!canWriteAssets) return null;
     let created!: Asset;
     setData((prev) => {
       const nextNum = prev.assets.reduce((m, a) => Math.max(m, a.asset_number), 0) + 1;
@@ -954,7 +957,7 @@ export const AssetHubProvider: React.FC<{ children: ReactNode }> = ({ children }
       };
     });
     return created;
-  }, []);
+  }, [canWriteAssets]);
 
   const updateAsset = useCallback((id: string, patch: Partial<Asset>, actor: string): ActionResult => {
     if (!canWriteAssets) return { ok: false, error: 'Insufficient role to edit assets.' };
@@ -997,6 +1000,7 @@ export const AssetHubProvider: React.FC<{ children: ReactNode }> = ({ children }
       actor: string,
       mode: 'append' | 'upsert' = 'upsert'
     ) => {
+      if (!canWriteAssets) return { inserted: 0, updated: 0 };
       let inserted = 0;
       let updated = 0;
       setData((prev) => {
@@ -1066,7 +1070,7 @@ export const AssetHubProvider: React.FC<{ children: ReactNode }> = ({ children }
       });
       return { inserted, updated };
     },
-    []
+    [canWriteAssets]
   );
 
   const createTransfer = useCallback(
@@ -1784,6 +1788,7 @@ export const AssetHubProvider: React.FC<{ children: ReactNode }> = ({ children }
       actor: string;
     }) => {
       const hoNo = `CLR-2026-${String(Date.now()).slice(-4)}`;
+      if (!canManageTransfers) return { handoverNo: hoNo, clearedAssets: [], skippedCount: input.assetIds.length };
       let clearedAssets: Asset[] = [];
       let skippedCount = 0;
       setData((prev) => {
@@ -1842,7 +1847,7 @@ export const AssetHubProvider: React.FC<{ children: ReactNode }> = ({ children }
       });
       return { handoverNo: hoNo, clearedAssets, skippedCount };
     },
-    []
+    [canManageTransfers]
   );
 
   const startMaintenanceOrder = useCallback(
@@ -2133,6 +2138,7 @@ export const AssetHubProvider: React.FC<{ children: ReactNode }> = ({ children }
       newExpiryDate: string,
       actor: string
     ) => {
+      if (!canManageMaintenance) return;
       setData((prev) => {
         const asset = prev.assets.find((a) => a.id === assetId);
         if (!asset) return prev;
@@ -2152,7 +2158,7 @@ export const AssetHubProvider: React.FC<{ children: ReactNode }> = ({ children }
         };
       });
     },
-    []
+    [canManageMaintenance]
   );
 
   const upsertComplianceCertificate = useCallback(
@@ -2236,6 +2242,7 @@ export const AssetHubProvider: React.FC<{ children: ReactNode }> = ({ children }
   );
 
   const addSupplier = useCallback((supplier: Omit<Supplier, 'id' | 'code' | 'is_active'>, actor: string) => {
+    if (!canManageConsumables) return;
     setData((prev) => {
       const idx = prev.suppliers.length + 1;
       const newSup: Supplier = {
@@ -2250,7 +2257,7 @@ export const AssetHubProvider: React.FC<{ children: ReactNode }> = ({ children }
         activityLogs: appendLog(prev.activityLogs, 'SUPPLIER_ADDED', `Added supplier ${newSup.name}`, actor),
       };
     });
-  }, []);
+  }, [canManageConsumables]);
 
   const createGrn = useCallback(
     (input: {
@@ -3653,6 +3660,7 @@ export const AssetHubProvider: React.FC<{ children: ReactNode }> = ({ children }
       attachment: Omit<AssetAttachment, 'id' | 'uploadedAt' | 'uploadedBy'>,
       actor: string
     ) => {
+      if (!canWriteAssets) return;
       setData((prev) => {
         const asset = prev.assets.find((a) => a.id === assetId);
         if (!asset) return prev;
@@ -3678,10 +3686,11 @@ export const AssetHubProvider: React.FC<{ children: ReactNode }> = ({ children }
         };
       });
     },
-    []
+    [canWriteAssets]
   );
 
   const removeAssetAttachment = useCallback((assetId: string, attachmentId: string, actor: string) => {
+    if (!canWriteAssets) return;
     setData((prev) => {
       const asset = prev.assets.find((a) => a.id === assetId);
       if (!asset) return prev;
@@ -3702,10 +3711,11 @@ export const AssetHubProvider: React.FC<{ children: ReactNode }> = ({ children }
         ),
       };
     });
-  }, []);
+  }, [canWriteAssets]);
 
   const startSiteAudit = useCallback(
-    (input: { title: string; warehouseId: string; actor: string }): SiteAudit => {
+    (input: { title: string; warehouseId: string; actor: string }): SiteAudit | null => {
+      if (!canManageTransfers) return null;
       const siteAssets = data.assets.filter(
         (a) => a.warehouse_id === input.warehouseId && a.status !== 'DISPOSED'
       );
@@ -3743,7 +3753,7 @@ export const AssetHubProvider: React.FC<{ children: ReactNode }> = ({ children }
       }));
       return audit;
     },
-    [data.assets, data.siteAudits?.length]
+    [canManageTransfers, data.assets, data.siteAudits?.length]
   );
 
   const markAuditItem = useCallback(
@@ -3879,6 +3889,7 @@ export const AssetHubProvider: React.FC<{ children: ReactNode }> = ({ children }
       notes?: string;
       actor: string;
     }) => {
+      if (!canManageMaintenance) return;
       setData((prev) => {
         const asset = prev.assets.find((a) => a.id === input.assetId);
         if (!asset) return prev;
@@ -3913,10 +3924,11 @@ export const AssetHubProvider: React.FC<{ children: ReactNode }> = ({ children }
         };
       });
     },
-    []
+    [canManageMaintenance]
   );
 
   const deleteFleetFuelLog = useCallback((logId: string, actor: string) => {
+    if (!canManageMaintenance) return;
     setData((prev) => {
       const target = (prev.fleetFuelLogs || []).find((l) => l.id === logId);
       if (!target) return prev;
@@ -3933,7 +3945,7 @@ export const AssetHubProvider: React.FC<{ children: ReactNode }> = ({ children }
         ),
       };
     });
-  }, []);
+  }, [canManageMaintenance]);
 
   const addFleetViolation = useCallback(
     (input: {
@@ -3945,6 +3957,7 @@ export const AssetHubProvider: React.FC<{ children: ReactNode }> = ({ children }
       notes?: string;
       actor: string;
     }) => {
+      if (!canManageMaintenance) return;
       setData((prev) => {
         const asset = prev.assets.find((a) => a.id === input.assetId);
         if (!asset) return prev;
@@ -3975,11 +3988,12 @@ export const AssetHubProvider: React.FC<{ children: ReactNode }> = ({ children }
         };
       });
     },
-    []
+    [canManageMaintenance]
   );
 
   const updateFleetViolationStatus = useCallback(
     (violationId: string, status: FleetTrafficViolation['status'], actor: string) => {
+      if (!canManageMaintenance) return;
       setData((prev) => {
         const vio = (prev.fleetViolations || []).find((v) => v.id === violationId);
         if (!vio) return prev;
@@ -3999,7 +4013,7 @@ export const AssetHubProvider: React.FC<{ children: ReactNode }> = ({ children }
         };
       });
     },
-    []
+    [canManageMaintenance]
   );
 
   const addFleetRenewalTicket = useCallback(
@@ -4012,6 +4026,7 @@ export const AssetHubProvider: React.FC<{ children: ReactNode }> = ({ children }
       notes?: string;
       actor: string;
     }) => {
+      if (!canManageMaintenance) return;
       setData((prev) => {
         const asset = prev.assets.find((a) => a.id === input.assetId);
         if (!asset) return prev;
@@ -4051,11 +4066,12 @@ export const AssetHubProvider: React.FC<{ children: ReactNode }> = ({ children }
         };
       });
     },
-    []
+    [canManageMaintenance]
   );
 
   const completeFleetRenewalTicket = useCallback(
     (ticketId: string, newExpiryDate: string, actor: string) => {
+      if (!canManageMaintenance) return;
       setData((prev) => {
         const ticket = (prev.fleetRenewalTickets || []).find((t) => t.id === ticketId);
         if (!ticket) return prev;
@@ -4090,7 +4106,7 @@ export const AssetHubProvider: React.FC<{ children: ReactNode }> = ({ children }
         };
       });
     },
-    []
+    [canManageMaintenance]
   );
 
   const updateGovernanceSettings = useCallback((patch: Partial<GovernanceSettings>, actor: string): ActionResult => {
@@ -4189,7 +4205,7 @@ export const AssetHubProvider: React.FC<{ children: ReactNode }> = ({ children }
         if (!fuel || !fuel.flagged_anomaly) return { ok: false, error: 'Fuel anomaly is no longer flagged.' };
         requester = fuel.driver_name;
       }
-      if (gov.enforce_maker_checker && requester && requester === input.actor) {
+      if (gov.enforce_maker_checker && requester && requester === input.actor && !isAdmin) {
         return { ok: false, error: 'Maker-Checker: cannot approve or reject your own request.' };
       }
 

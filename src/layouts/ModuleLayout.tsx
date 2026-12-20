@@ -1,8 +1,9 @@
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Lock } from 'lucide-react';
 import { APP_MODULES, computeModuleBadges } from '../config/modules';
 import { useLanguage } from '../context/LanguageContext';
+import { useAuth } from '../context/AuthContext';
 import { useAssetHub } from '../store/assetHubStore';
 import { PageFallback } from '../components/common/PageFallback';
 
@@ -13,6 +14,7 @@ interface ModuleLayoutProps {
 
 export const ModuleLayout: React.FC<ModuleLayoutProps> = ({ moduleId, hideTabs = false }) => {
   const { t, isRtl } = useLanguage();
+  const { canAccessSubmodule } = useAuth();
   const { data } = useAssetHub();
   const location = useLocation();
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -108,15 +110,19 @@ export const ModuleLayout: React.FC<ModuleLayoutProps> = ({ moduleId, hideTabs =
             const isNeutralCount = count !== undefined && sub.badgeTone === 'neutral';
             const isActionBadge = count !== undefined && sub.badgeTone !== 'neutral' && count > 0;
             const isSubActive = location.pathname === sub.path || location.pathname.startsWith(`${sub.path}/`);
+            const isSubLocked = !canAccessSubmodule(moduleId, sub.id);
 
             return (
               <NavLink
                 key={sub.id}
                 to={sub.path}
                 data-active={isSubActive ? 'true' : undefined}
+                title={isSubLocked ? 'Restricted to Executive Director / System Admin' : undefined}
                 className={`inline-flex items-center gap-1.5 px-3 sm:px-5 py-2 sm:py-2.5 text-[12px] sm:text-[13px] tracking-[0.03em] sm:tracking-[0.04em] border-b-2 -mb-px transition-colors duration-200 ${
                   isSubActive
                     ? 'border-[var(--accent-orange)] text-[var(--text-primary)] font-bold'
+                    : isSubLocked
+                    ? 'border-transparent text-[var(--text-muted)] opacity-55 font-medium hover:opacity-80'
                     : 'border-transparent text-[var(--text-muted)] font-medium hover:text-[var(--text-primary)]'
                 }`}
               >
@@ -125,7 +131,8 @@ export const ModuleLayout: React.FC<ModuleLayoutProps> = ({ moduleId, hideTabs =
                   {t(sub.labelKey)}
                   {isNeutralCount ? ` (${count})` : ''}
                 </span>
-                {isActionBadge && (
+                {isSubLocked && <Lock size={12} className="text-amber-500 shrink-0" />}
+                {!isSubLocked && isActionBadge && (
                   <span
                     className={`ms-1.5 px-1.5 py-0.5 rounded-[10px] text-[9px] font-extrabold leading-none text-white ${
                       sub.badgeTone === 'rose' ? 'bg-[#ef4444]' : 'bg-[var(--accent-orange)]'

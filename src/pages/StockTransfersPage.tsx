@@ -1,12 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowLeftRight, Plus, Printer } from 'lucide-react';
+import { ArrowLeftRight, Plus, Printer, Send, CheckCircle2, XCircle } from 'lucide-react';
 import { useAssetHub } from '../store/assetHubStore';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { PageHeader } from '../components/common/PageHeader';
 import { DataTable, Column } from '../components/common/DataTable';
 import { StatusBadge } from '../components/common/StatusBadge';
+import { RowActionMenu } from '../components/common/RowActionMenu';
 import {
   PrintableStoreDoc,
   ReceiveTransferModal,
@@ -127,51 +128,49 @@ export const StockTransfersPage: React.FC<StockTransfersPageProps> = ({ embedded
           canManageConsumables &&
           (canAccessWarehouse(tr.from_warehouse_id) || canAccessWarehouse(tr.to_warehouse_id));
         return (
-          <div className="flex items-center gap-1.5">
-            {tr.status === 'requested' && canDispatch && (
-              <button
-                type="button"
-                onClick={() => {
+          <RowActionMenu
+            ariaLabel={`Actions for ${tr.transfer_no}`}
+            items={[
+              {
+                key: 'dispatch',
+                label: 'Dispatch',
+                icon: Send,
+                tone: 'primary',
+                hidden: !(tr.status === 'requested' && canDispatch),
+                onClick: () => {
                   const res = dispatchStockTransfer(tr.id, currentUser.fullName);
                   if (!res.ok) showToast({ type: 'error', title: 'Dispatch Failed', message: res.error || '' });
                   else showToast({ type: 'success', title: 'Dispatched', message: `${tr.transfer_no} is in transit.` });
-                }}
-                className="px-2 py-1 rounded text-[11px] font-bold bg-sky-500/15 text-sky-600 dark:text-sky-400"
-              >
-                Dispatch
-              </button>
-            )}
-            {tr.status === 'in_transit' && canReceive && (
-              <button
-                type="button"
-                onClick={() => setReceivingTransfer(tr)}
-                className="px-2 py-1 rounded text-[11px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
-              >
-                Confirm Receipt
-              </button>
-            )}
-            {(tr.status === 'requested' || tr.status === 'in_transit') && canCancel && (
-              <button
-                type="button"
-                onClick={() => {
+                },
+              },
+              {
+                key: 'receive',
+                label: 'Confirm Receipt',
+                icon: CheckCircle2,
+                tone: 'success',
+                hidden: !(tr.status === 'in_transit' && canReceive),
+                onClick: () => setReceivingTransfer(tr),
+              },
+              {
+                key: 'print',
+                label: 'Print Delivery Note',
+                icon: Printer,
+                onClick: () => setPrintDoc({ kind: 'STO', data: tr }),
+              },
+              {
+                key: 'cancel',
+                label: 'Cancel Transfer',
+                icon: XCircle,
+                tone: 'danger',
+                hidden: !((tr.status === 'requested' || tr.status === 'in_transit') && canCancel),
+                onClick: () => {
                   const res = cancelStockTransfer(tr.id, currentUser.fullName);
                   if (!res.ok) showToast({ type: 'error', title: 'Cancel Failed', message: res.error || '' });
                   else showToast({ type: 'info', title: 'Cancelled', message: `${tr.transfer_no} cancelled.` });
-                }}
-                className="px-2 py-1 rounded text-[11px] font-bold bg-rose-500/10 text-rose-500"
-              >
-                Cancel
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => setPrintDoc({ kind: 'STO', data: tr })}
-              className="p-1 rounded text-slate-400 hover:text-orange-500"
-              title="Print Delivery Note"
-            >
-              <Printer size={13} />
-            </button>
-          </div>
+                },
+              },
+            ]}
+          />
         );
       },
     },
