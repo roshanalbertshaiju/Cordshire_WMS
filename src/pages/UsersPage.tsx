@@ -128,9 +128,16 @@ export const UsersPage: React.FC = () => {
   const handleSaveUser = (e: React.FormEvent) => {
     e.preventDefault();
     if (!fName.trim() || !fEmail.trim()) return;
+    if (!fAllSites && fSiteIds.length === 0) {
+      showToast({
+        type: 'error',
+        title: 'Site Scope Required',
+        message: 'Select at least one site or enable "All Sites".',
+      });
+      return;
+    }
 
-    const authorizedWarehouseIds: string[] | 'ALL' =
-      fAllSites || fSiteIds.length === 0 ? 'ALL' : fSiteIds;
+    const authorizedWarehouseIds: string[] | 'ALL' = fAllSites ? 'ALL' : fSiteIds;
     const siteScope =
       authorizedWarehouseIds === 'ALL'
         ? fRole === 'viewer'

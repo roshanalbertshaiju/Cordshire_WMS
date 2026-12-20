@@ -143,11 +143,26 @@ export const DashboardPage: React.FC = () => {
       .forEach((tr) => {
         const asset = data.assets.find((a) => a.id === tr.asset_id);
         items.push({
-          id: tr.id,
+          id: `tr-${tr.id}`,
           refNo: tr.transfer_no,
           label: tr.asset_description,
           type: 'Transfer',
           value: Number(asset?.cost || 0),
+        });
+      });
+    (data.stockTransfers || [])
+      .filter((sto) => sto.status === 'requested')
+      .forEach((sto) => {
+        const est = sto.lines.reduce((s, l) => {
+          const item = data.consumableItems.find((i) => i.id === l.item_id);
+          return s + (item ? item.unit_cost * l.quantity : 0);
+        }, 0);
+        items.push({
+          id: `sto-${sto.id}`,
+          refNo: sto.transfer_no,
+          label: `Stock Transfer (${sto.lines.length} SKU)`,
+          type: 'STO',
+          value: est,
         });
       });
     data.mirs
@@ -158,26 +173,58 @@ export const DashboardPage: React.FC = () => {
           return s + (item ? item.unit_cost * l.quantity : 0);
         }, 0);
         items.push({
-          id: m.id,
+          id: `mir-${m.id}`,
           refNo: m.mir_no,
           label: `${m.department_name} (${m.lines.length} line${m.lines.length === 1 ? '' : 's'})`,
           type: 'MIR',
           value: est,
         });
       });
+    (data.stockAdjustments || [])
+      .filter((a) => a.status === 'pending_approval')
+      .forEach((a) => {
+        const item = data.consumableItems.find((i) => i.id === a.item_id);
+        items.push({
+          id: `adj-${a.id}`,
+          refNo: a.adjustment_no,
+          label: `Adjust ${a.sku}: ${a.previous_qty} → ${a.counted_qty}`,
+          type: 'Adjustment',
+          value: Math.abs(a.delta) * (item?.unit_cost || 0),
+        });
+      });
     (data.fleetRenewalTickets || [])
       .filter((t) => t.status === 'pending')
       .forEach((t) => {
         items.push({
-          id: t.id,
+          id: `ren-${t.id}`,
           refNo: t.ticket_no,
           label: `${t.doc_type.toUpperCase()} — ${t.asset_code}`,
           type: 'Renewal',
           value: t.estimated_cost_sar,
         });
       });
+    (data.fleetFuelLogs || [])
+      .filter((f) => f.flagged_anomaly)
+      .forEach((f) => {
+        items.push({
+          id: `fuel-${f.id}`,
+          refNo: f.log_no,
+          label: `Fuel Anomaly (${f.liters}L) — ${f.asset_code}`,
+          type: 'Fuel',
+          value: f.cost_sar,
+        });
+      });
     return items.slice(0, 4);
-  }, [data.transfers, data.mirs, data.fleetRenewalTickets, data.assets, data.consumableItems]);
+  }, [
+    data.transfers,
+    data.stockTransfers,
+    data.mirs,
+    data.stockAdjustments,
+    data.fleetRenewalTickets,
+    data.fleetFuelLogs,
+    data.assets,
+    data.consumableItems,
+  ]);
 
   const fmtShort = (val: number) => {
     if (val >= 1_000_000) return `${(val / 1_000_000).toFixed(1)}M`;
@@ -281,7 +328,13 @@ export const DashboardPage: React.FC = () => {
         </div>
 
         <div
-          onClick={() => navigate('/requests/queue')}
+          onClick={() =>
+            navigate(
+              metrics.underMaint + metrics.complianceIssues > 0
+                ? '/assets/compliance'
+                : '/stores/stock'
+            )
+          }
           className="glass-panel rounded-[14px] p-5 cursor-pointer transition-all hover:border-orange-500/35 flex flex-col justify-between min-h-[136px]"
         >
           <div className="flex items-start justify-between gap-2">
