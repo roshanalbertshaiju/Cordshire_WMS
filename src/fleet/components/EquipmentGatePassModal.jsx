@@ -1,6 +1,5 @@
 import React from 'react';
 import { X, Printer, ShieldCheck, Truck, MapPin, User, FileText, CheckCircle2, AlertTriangle, AlertCircle, Calendar, Clock } from 'lucide-react';
-import logoImg from '../assets/logo.png';
 import { COMPANY_PROFILE } from '../../config/companyProfile';
 import { QrCodeSvg } from '../../components/documents/QrCodeSvg';
 
@@ -13,6 +12,7 @@ export default function EquipmentGatePassModal({ transfer, equipment, onClose, c
 
   const matchedEq = equipment || {};
   const companyName = companyProfile.company_name || companyProfile.companyName || COMPANY_PROFILE.nameEn;
+  const companyLogo = companyProfile.logoUrl || companyProfile.logo_url || COMPANY_PROFILE.logoUrl;
   const companyCr = companyProfile.crNumber || companyProfile.cr_number || COMPANY_PROFILE.crNumber;
   const companyVat = companyProfile.vatNumber || companyProfile.vat_number || COMPANY_PROFILE.vatNumber;
   const passDate = transfer.timestamp ? transfer.timestamp.split('T')[0] : new Date().toISOString().split('T')[0];
@@ -98,7 +98,9 @@ export default function EquipmentGatePassModal({ transfer, equipment, onClose, c
           {/* Header */}
           <div style={styles.docHeader}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-              <img src={logoImg} alt="Logo" style={{ height: '48px', objectFit: 'contain' }} />
+              {companyLogo && (
+                <img src={companyLogo} alt={companyName} style={{ height: '48px', objectFit: 'contain' }} />
+              )}
               <div>
                 <h2 style={{ margin: 0, fontSize: '16px', fontWeight: '800', color: '#0f172a' }}>{companyName}</h2>
                 <p style={{ margin: '2px 0 0 0', fontSize: '11px', color: '#64748b' }}>
@@ -260,7 +262,7 @@ export default function EquipmentGatePassModal({ transfer, equipment, onClose, c
           </div>
 
           <div style={styles.docFooter}>
-            <span>Official SSC ERP Security Document • Generated electronically under authorized corporate login.</span>
+            <span>Official Asset Hub Security Document • Generated electronically under authorized corporate login.</span>
             <span>Validity: 24 Hours from Dispatch Time</span>
           </div>
         </div>
