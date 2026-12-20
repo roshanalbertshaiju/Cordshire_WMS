@@ -9,6 +9,7 @@ import { useToast } from '../context/ToastContext';
 import { PageHeader } from '../components/common/PageHeader';
 import { DataTable, Column } from '../components/common/DataTable';
 import { StatusBadge } from '../components/common/StatusBadge';
+import { RowActionMenu } from '../components/common/RowActionMenu';
 import { Modal } from '../components/common/Modal';
 import { GovernanceBanner } from '../components/common/GovernanceBanner';
 import { A4DocumentSheet } from '../components/documents/A4DocumentSheet';
@@ -216,69 +217,61 @@ export const TransfersPage: React.FC = () => {
       key: 'actions',
       header: t('actions'),
       render: (tr) => (
-        <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
-          {(tr.status === 'requested' || tr.status === 'in_transit') && (
-            <button
-              type="button"
-              onClick={() => setGatePassTrf(tr)}
-              className="px-2 py-1 rounded border border-wms-border-subtle hover:border-orange-500/50 font-semibold flex items-center gap-1"
-              title="Print Dispatch Gate Pass"
-            >
-              <Printer size={11} /> Gate Pass
-            </button>
-          )}
-          {canManageTransfers && tr.status === 'requested' && (
-            <>
-              <button
-                type="button"
-                onClick={() => handleDispatch(tr)}
-                className="px-2.5 py-1 rounded bg-sky-500/15 text-sky-600 dark:text-sky-400 hover:bg-sky-500/25 font-semibold flex items-center gap-1"
-              >
-                <Send size={11} /> {t('dispatch')}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  const res = cancelTransfer(tr.id, currentUser.fullName);
-                  if (!res.ok) showToast({ type: 'error', title: 'Cancel Blocked', message: res.error });
-                }}
-                className="p-1 rounded text-rose-500 hover:bg-rose-500/10"
-                title="Cancel"
-              >
-                <XCircle size={14} />
-              </button>
-            </>
-          )}
-          {canManageTransfers && tr.status === 'in_transit' && (
-            <>
-              <button
-                type="button"
-                onClick={() => {
-                  setReceivingTrf(tr);
-                  setArrivalCond('GOOD');
-                  setReceivedQty(String(tr.quantity));
-                }}
-                className="px-2.5 py-1 rounded bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/25 font-semibold flex items-center gap-1"
-              >
-                <CheckCircle size={11} /> {t('receive')}
-              </button>
-              {canApproveRequests && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    const res = cancelTransfer(tr.id, currentUser.fullName);
-                    if (!res.ok) showToast({ type: 'error', title: 'Cancel Blocked', message: res.error });
-                    else showToast({ type: 'info', title: `Cancelled ${tr.transfer_no}` });
-                  }}
-                  className="p-1 rounded text-rose-500 hover:bg-rose-500/10"
-                  title="Cancel In-Transit Transfer (Manager)"
-                >
-                  <XCircle size={14} />
-                </button>
-              )}
-            </>
-          )}
-        </div>
+        <RowActionMenu
+          ariaLabel={`Actions for ${tr.transfer_no}`}
+          items={[
+            {
+              key: 'gatepass',
+              label: 'Print Gate Pass',
+              icon: Printer,
+              hidden: tr.status !== 'requested' && tr.status !== 'in_transit',
+              onClick: () => setGatePassTrf(tr),
+            },
+            {
+              key: 'dispatch',
+              label: t('dispatch'),
+              icon: Send,
+              tone: 'primary',
+              hidden: !(canManageTransfers && tr.status === 'requested'),
+              onClick: () => handleDispatch(tr),
+            },
+            {
+              key: 'receive',
+              label: t('receive'),
+              icon: CheckCircle,
+              tone: 'success',
+              hidden: !(canManageTransfers && tr.status === 'in_transit'),
+              onClick: () => {
+                setReceivingTrf(tr);
+                setArrivalCond('GOOD');
+                setReceivedQty(String(tr.quantity));
+              },
+            },
+            {
+              key: 'cancel-req',
+              label: 'Cancel Transfer',
+              icon: XCircle,
+              tone: 'danger',
+              hidden: !(canManageTransfers && tr.status === 'requested'),
+              onClick: () => {
+                const res = cancelTransfer(tr.id, currentUser.fullName);
+                if (!res.ok) showToast({ type: 'error', title: 'Cancel Blocked', message: res.error });
+              },
+            },
+            {
+              key: 'cancel-transit',
+              label: 'Cancel In-Transit',
+              icon: XCircle,
+              tone: 'danger',
+              hidden: !(canManageTransfers && tr.status === 'in_transit' && canApproveRequests),
+              onClick: () => {
+                const res = cancelTransfer(tr.id, currentUser.fullName);
+                if (!res.ok) showToast({ type: 'error', title: 'Cancel Blocked', message: res.error });
+                else showToast({ type: 'info', title: `Cancelled ${tr.transfer_no}` });
+              },
+            },
+          ]}
+        />
       ),
     },
   ];

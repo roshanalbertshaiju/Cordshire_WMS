@@ -5,23 +5,17 @@ import {
   ShieldAlert,
   Clock,
   AlertTriangle,
-  FileCheck2,
   Plus,
   Download,
   Printer,
-  RefreshCw,
   Wrench,
   History,
-  Building2,
   Search,
-  X,
 } from 'lucide-react';
 import { useAssetHub } from '../store/assetHubStore';
 import { useWarehouseScope } from '../context/WarehouseContext';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import { PageHeader } from '../components/common/PageHeader';
-import { StatCard } from '../components/common/StatCard';
 import { DataTable, Column } from '../components/common/DataTable';
 import { Modal } from '../components/common/Modal';
 import { AssetCombobox } from '../components/common/AssetCombobox';
@@ -38,11 +32,11 @@ const CERT_LABELS: Record<AssetCertType, string> = {
   warranty: 'OEM Warranty',
 };
 
-const DELTA_PILL_STYLES: Record<string, string> = {
-  expired: 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30 hover:bg-rose-500/25',
-  expiring_soon: 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30 hover:bg-amber-500/25',
-  warning: 'bg-sky-500/15 text-sky-600 dark:text-sky-400 border-sky-500/30 hover:bg-sky-500/25',
-  valid: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/25 hover:bg-emerald-500/25',
+const DELTA_TEXT_COLOR: Record<string, string> = {
+  expired: '#ef4444',
+  expiring_soon: '#f97316',
+  warning: '#f59e0b',
+  valid: '#059669',
 };
 
 const REQUIRED_CATEGORIES = new Set(['Machinery & Heavy Equipment', 'Scaffolding']);
@@ -400,83 +394,93 @@ export const AssetsCompliancePage: React.FC = () => {
     XLSX.writeFile(wb, `RUWA_Assets_Compliance_${new Date().toISOString().slice(0, 10)}.xlsx`);
   };
 
+  const renderDocCell = (r: ComplianceRow, certTypes: AssetCertType[], fallbackType: AssetCertType) => {
+    const matched = r.certs.find((c) => certTypes.includes(c.certType));
+    if (!matched) {
+      return canManageMaintenance ? (
+        <button
+          type="button"
+          onClick={() => openCertModal(r.asset.id, fallbackType)}
+          className="text-[11px] text-[var(--text-muted)] hover:text-[var(--accent-orange)] transition-colors bg-transparent border-0 p-0 cursor-pointer"
+        >
+          Not Set
+        </button>
+      ) : (
+        <span className="text-[11px] text-[var(--text-muted)]">Not Set</span>
+      );
+    }
+    const color = DELTA_TEXT_COLOR[matched.delta.status] || 'var(--text-muted)';
+    return (
+      <button
+        type="button"
+        disabled={!canManageMaintenance}
+        onClick={() => openCertModal(r.asset.id, matched.certType)}
+        title={`${matched.label} • ${matched.certNumber} • ${matched.issuingBody}`}
+        className="text-start bg-transparent border-0 p-0 cursor-pointer disabled:cursor-default group"
+      >
+        <div className="text-[12px] font-semibold text-[var(--text-primary)] group-hover:text-[var(--accent-orange)] transition-colors font-mono">
+          {matched.expiryDate}
+        </div>
+        <span className="inline-block text-[10px] font-bold mt-0.5" style={{ color }}>
+          {matched.delta.label}
+        </span>
+      </button>
+    );
+  };
+
   const registerColumns: Column<ComplianceRow>[] = [
     {
       key: 'asset',
-      header: 'Asset & Location',
+      header: 'Asset & Tag',
       sortValue: (r) => r.asset.asset_code,
       render: (r) => (
         <div>
-          <div className="flex items-center gap-2">
-            <span className="font-mono font-bold text-orange-500">{r.asset.asset_code}</span>
-            <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/5 font-mono text-[10px] font-semibold">
-              {r.siteCode}
-            </span>
+          <div className="font-semibold text-[13px] text-[var(--text-primary)] line-clamp-1 max-w-xs">
+            {r.asset.description}
           </div>
-          <div className="font-semibold text-xs line-clamp-1 max-w-xs mt-0.5">{r.asset.description}</div>
-          <div className="text-[10.5px] text-slate-500">{r.asset.category}</div>
+          <div className="flex items-center gap-1.5 mt-0.5 text-[11px] text-[var(--text-muted)]">
+            <span className="font-mono font-bold text-[var(--accent-orange)]">{r.asset.asset_code}</span>
+            <span>•</span>
+            <span className="font-mono">{r.siteCode}</span>
+            <span>•</span>
+            <span className="truncate max-w-[160px]">{r.asset.category}</span>
+          </div>
         </div>
       ),
     },
     {
-      key: 'certs',
-      header: 'Active Certificates (Click Badge to Renew)',
-      render: (r) => (
-        <div className="flex flex-wrap gap-1.5 max-w-lg">
-          {r.certs.map((c) => (
-            <button
-              key={c.certType}
-              type="button"
-              disabled={!canManageMaintenance}
-              onClick={() => openCertModal(r.asset.id, c.certType)}
-              title={`${c.certNumber} • ${c.issuingBody} • Expires ${c.expiryDate}`}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10.5px] font-mono font-bold border transition-colors ${
-                DELTA_PILL_STYLES[c.delta.status] || ''
-              }`}
-            >
-              <span>{c.label}:</span>
-              <span>{c.delta.label}</span>
-              {canManageMaintenance && <RefreshCw size={10} />}
-            </button>
-          ))}
-        </div>
-      ),
+      key: 'tuv',
+      header: '3rd-Party / TUV',
+      render: (r) => renderDocCell(r, ['third_party_cert'], 'third_party_cert'),
     },
     {
-      key: 'readiness',
-      header: 'Readiness',
-      sortValue: (r) => r.readiness,
-      render: (r) => (
-        <span
-          className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
-            r.readiness === 'expired'
-              ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400'
-              : r.readiness === 'expiring'
-              ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
-              : 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
-          }`}
-        >
-          {r.readiness === 'valid' ? 'Compliant' : r.readiness}
-        </span>
-      ),
+      key: 'insurance',
+      header: 'Insurance',
+      render: (r) => renderDocCell(r, ['insurance'], 'insurance'),
+    },
+    {
+      key: 'other',
+      header: 'Load Test / Other',
+      render: (r) =>
+        renderDocCell(r, ['load_test', 'calibration', 'safety_inspection', 'warranty'], 'load_test'),
     },
     {
       key: 'act',
-      header: 'Actions',
+      header: 'Work Order',
       render: (r) =>
         canManageMaintenance ? (
           <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={() => openCertModal(r.asset.id, 'third_party_cert')}
-              className="px-2 py-1 rounded bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/25 text-[11px] font-semibold whitespace-nowrap"
+              className="px-2.5 py-1 rounded-[6px] border border-[var(--border-light)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--accent-orange)] hover:text-[var(--accent-orange)] text-[11px] font-semibold whitespace-nowrap transition-colors"
             >
               + Cert
             </button>
             <button
               type="button"
               onClick={() => handleQuickInspectionWo(r.asset)}
-              className="px-2 py-1 rounded bg-orange-500/15 text-orange-600 dark:text-orange-400 hover:bg-orange-500/25 text-[11px] font-semibold whitespace-nowrap inline-flex items-center gap-1"
+              className="px-2.5 py-1 rounded-[6px] border border-orange-500/30 bg-orange-500/8 text-[var(--accent-orange)] hover:bg-orange-500/15 text-[11px] font-semibold whitespace-nowrap inline-flex items-center gap-1 transition-colors"
             >
               <Wrench size={11} /> Inspection WO
             </button>
@@ -559,14 +563,11 @@ export const AssetsCompliancePage: React.FC = () => {
       sortValue: (h) => h.expiry_date,
       render: (h) => {
         const d = getComplianceDelta(h.expiry_date);
+        const color = DELTA_TEXT_COLOR[d.status] || 'var(--text-muted)';
         return (
-          <div className="flex items-center gap-2">
-            <span className="font-mono text-xs">{h.expiry_date}</span>
-            <span
-              className={`px-1.5 py-0.5 rounded-full text-[9.5px] font-bold border ${
-                DELTA_PILL_STYLES[d.status] || ''
-              }`}
-            >
+          <div>
+            <div className="font-mono text-[12px] font-semibold text-[var(--text-primary)]">{h.expiry_date}</div>
+            <span className="inline-block text-[10px] font-bold mt-0.5" style={{ color }}>
               {d.label}
             </span>
           </div>
@@ -587,199 +588,176 @@ export const AssetsCompliancePage: React.FC = () => {
   ];
 
   return (
-    <div className="space-y-4">
-      <PageHeader
-        icon={ShieldCheck}
-        title="Assets Compliance & Certifications"
-        subtitle="3rd-party TUV/load-test inspections, plant insurance, calibration & safety certificates across non-fleet assets"
-        badge="HSE & STATUTORY"
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <button type="button" onClick={exportExcel} className="glass-button-secondary">
-              <Download size={14} /> Export .xlsx
+    <div className="space-y-5">
+      {/* Fleet-Style Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 className="font-display font-bold tracking-[-0.01em] text-[var(--text-primary)] m-0" style={{ fontSize: 22 }}>
+            Compliance &amp; Certifications
+          </h2>
+          <p className="text-[13px] text-[var(--text-secondary)] mt-1 m-0">
+            3rd-party TUV/load-test inspections, plant insurance, calibration &amp; safety certificates for non-fleet assets.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <button type="button" onClick={exportExcel} className="glass-button-secondary h-9 px-3.5 text-xs">
+            <Download size={14} /> Export .xlsx
+          </button>
+          <button type="button" onClick={() => setPrintOpen(true)} className="glass-button-secondary h-9 px-3.5 text-xs">
+            <Printer size={14} /> A4 Register
+          </button>
+          {canManageMaintenance && (
+            <button type="button" onClick={() => openCertModal()} className="glass-button h-9 px-4 text-xs">
+              <Plus size={14} /> Add / Renew Certificate
             </button>
-            <button type="button" onClick={() => setPrintOpen(true)} className="glass-button-secondary">
-              <Printer size={14} /> A4 Register
-            </button>
-            {canManageMaintenance && (
-              <button type="button" onClick={() => openCertModal()} className="glass-button">
-                <Plus size={14} /> Add / Renew Certificate
-              </button>
-            )}
-          </div>
-        }
-      />
+          )}
+        </div>
+      </div>
 
-      {/* 5 Clickable KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-        <StatCard
-          label="Compliance Rate"
-          value={`${stats.complianceRate}%`}
-          sub="Certified assets non-expired"
-          icon={ShieldCheck}
-          accent={stats.complianceRate >= 90 ? 'emerald' : 'amber'}
-          onClick={() => {
-            setSubTab('register');
-            setStatusFilter('valid');
-          }}
-        />
-        <StatCard
-          label="Expired Certs"
-          value={stats.expiredCerts}
-          sub="Immediate renewal required"
-          icon={ShieldAlert}
-          accent={stats.expiredCerts > 0 ? 'rose' : 'emerald'}
+      {/* Fleet-Style 4-Card KPI Strip */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <button
+          type="button"
           onClick={() => {
             setSubTab('register');
             setStatusFilter('expired');
           }}
-        />
-        <StatCard
-          label="Expiring ≤ 30d"
-          value={stats.expiringCerts}
-          sub="Upcoming inspection window"
-          icon={Clock}
-          accent={stats.expiringCerts > 0 ? 'amber' : 'emerald'}
+          className="glass-panel rounded-[12px] p-5 flex items-center gap-4 text-start transition-all hover:border-rose-500/40 cursor-pointer"
+        >
+          <div className="w-11 h-11 rounded-[10px] flex items-center justify-center shrink-0" style={{ background: 'rgba(239, 68, 68, 0.1)' }}>
+            <ShieldAlert size={20} color="#ef4444" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--text-muted)] m-0">Expired Documents</p>
+            <h3 className="text-[24px] font-extrabold font-display leading-tight m-0 mt-0.5" style={{ color: '#ef4444' }}>{stats.expiredCerts}</h3>
+            <p className="text-[11px] text-[var(--text-muted)] m-0">Immediate Renewal Required</p>
+          </div>
+        </button>
+
+        <button
+          type="button"
           onClick={() => {
             setSubTab('register');
             setStatusFilter('expiring');
           }}
-        />
-        <StatCard
-          label="Uncertified Heavy Gear"
-          value={stats.uncertifiedCount}
-          sub="Machinery & Scaffolding gaps"
-          icon={AlertTriangle}
-          accent={stats.uncertifiedCount > 0 ? 'orange' : 'emerald'}
+          className="glass-panel rounded-[12px] p-5 flex items-center gap-4 text-start transition-all hover:border-orange-500/40 cursor-pointer"
+        >
+          <div className="w-11 h-11 rounded-[10px] flex items-center justify-center shrink-0" style={{ background: 'rgba(249, 115, 22, 0.1)' }}>
+            <Clock size={20} color="#f97316" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--text-muted)] m-0">Expiring ≤ 30 Days</p>
+            <h3 className="text-[24px] font-extrabold font-display leading-tight m-0 mt-0.5" style={{ color: '#f97316' }}>{stats.expiringCerts}</h3>
+            <p className="text-[11px] text-[var(--text-muted)] m-0">Upcoming Inspection Window</p>
+          </div>
+        </button>
+
+        <button
+          type="button"
           onClick={() => setSubTab('uncertified')}
-        />
-        <StatCard
-          label="Tracked Certificates"
-          value={stats.totalCerts}
-          sub={`Spend: ${formatSar(stats.totalSpendSar)}`}
-          icon={FileCheck2}
-          accent="sky"
-          onClick={() => setSubTab('history')}
-        />
+          className="glass-panel rounded-[12px] p-5 flex items-center gap-4 text-start transition-all hover:border-amber-500/40 cursor-pointer"
+        >
+          <div className="w-11 h-11 rounded-[10px] flex items-center justify-center shrink-0" style={{ background: 'rgba(245, 158, 11, 0.1)' }}>
+            <AlertTriangle size={20} color="#f59e0b" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--text-muted)] m-0">Uncertified Heavy Gear</p>
+            <h3 className="text-[24px] font-extrabold font-display leading-tight m-0 mt-0.5" style={{ color: '#f59e0b' }}>{stats.uncertifiedCount}</h3>
+            <p className="text-[11px] text-[var(--text-muted)] m-0">Machinery &amp; Scaffolding Gaps</p>
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setSubTab('register');
+            setStatusFilter('valid');
+          }}
+          className="glass-panel rounded-[12px] p-5 flex items-center gap-4 text-start transition-all hover:border-emerald-500/40 cursor-pointer"
+        >
+          <div className="w-11 h-11 rounded-[10px] flex items-center justify-center shrink-0" style={{ background: 'rgba(5, 150, 105, 0.1)' }}>
+            <ShieldCheck size={20} color="#059669" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--text-muted)] m-0">Compliance Rate</p>
+            <h3 className="text-[24px] font-extrabold font-display leading-tight m-0 mt-0.5" style={{ color: '#059669' }}>{stats.complianceRate}%</h3>
+            <p className="text-[11px] text-[var(--text-muted)] m-0">{stats.totalCerts} Tracked • {formatSar(stats.totalSpendSar)}</p>
+          </div>
+        </button>
       </div>
 
-      {/* Site Compliance Readiness Strip */}
-      {siteReadiness.length > 0 && (
-        <div className="glass-panel rounded-[12px] p-3 space-y-2">
-          <div className="flex items-center justify-between">
-            <div className="text-xs font-bold flex items-center gap-1.5">
-              <Building2 size={14} className="text-orange-500" /> Site Compliance Readiness (Click site to filter)
-            </div>
-            {siteChipFilter !== 'all' && (
-              <button
-                type="button"
-                onClick={() => setSiteChipFilter('all')}
-                className="text-[11px] font-semibold text-orange-500 hover:underline flex items-center gap-1"
-              >
-                <X size={12} /> Clear Site Filter
-              </button>
-            )}
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {siteReadiness.map((s) => (
-              <button
-                key={s.whId}
-                type="button"
-                onClick={() => setSiteChipFilter(siteChipFilter === s.whId ? 'all' : s.whId)}
-                className={`px-2.5 py-1.5 rounded-lg border text-[11px] flex items-center gap-2 transition-colors ${
-                  siteChipFilter === s.whId
-                    ? 'border-orange-500 bg-orange-500/10'
-                    : 'border-wms-border-subtle hover:border-orange-500/40'
-                }`}
-              >
-                <span className="font-mono font-bold text-orange-500">{s.siteCode}</span>
-                {s.expired > 0 && <span className="text-rose-500 font-bold">{s.expired} exp</span>}
-                {s.expiring > 0 && <span className="text-amber-500 font-bold">{s.expiring} due</span>}
-                {s.uncertified > 0 && <span className="text-slate-500">{s.uncertified} uncert</span>}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Sub-Tabs & Filters */}
+      {/* Fleet-Style Filter Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-1.5">
+        <div className="relative flex-1 min-w-[220px] max-w-sm">
+          <Search size={15} className="absolute start-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none" />
+          <input
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search by asset, cert #, or issuing body..."
+            className="glass-input w-full h-9 text-xs"
+            style={{ paddingLeft: 34, paddingRight: 12 }}
+          />
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          {subTab === 'register' && (
+            <>
+              <button
+                type="button"
+                onClick={() => setStatusFilter('all')}
+                className={`fleet-filter-btn ${statusFilter === 'all' ? 'active' : ''}`}
+              >
+                All ({allCertifiedRows.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setStatusFilter('expired')}
+                className="fleet-filter-btn"
+                style={statusFilter === 'expired' ? { background: '#ef4444', borderColor: '#ef4444', color: '#fff' } : undefined}
+              >
+                Expired ({stats.expiredCerts})
+              </button>
+              <button
+                type="button"
+                onClick={() => setStatusFilter('expiring')}
+                className="fleet-filter-btn"
+                style={statusFilter === 'expiring' ? { background: '#f97316', borderColor: '#f97316', color: '#fff' } : undefined}
+              >
+                Expiring 30d ({stats.expiringCerts})
+              </button>
+              <button
+                type="button"
+                onClick={() => setStatusFilter('valid')}
+                className="fleet-filter-btn"
+                style={statusFilter === 'valid' ? { background: '#059669', borderColor: '#059669', color: '#fff' } : undefined}
+              >
+                Compliant
+              </button>
+              <span className="w-px h-5 bg-[var(--border-light)] mx-1 hidden sm:inline-block" />
+            </>
+          )}
           <button
             type="button"
             onClick={() => setSubTab('register')}
             className={`fleet-filter-btn ${subTab === 'register' ? 'active' : ''}`}
           >
-            <ShieldCheck size={13} /> Compliance Register ({allCertifiedRows.length})
+            <ShieldCheck size={12} /> Register
           </button>
           <button
             type="button"
             onClick={() => setSubTab('uncertified')}
             className={`fleet-filter-btn ${subTab === 'uncertified' ? 'active' : ''}`}
           >
-            <AlertTriangle size={13} /> Uncertified Heavy Gear ({uncertifiedRequiredAssets.length})
+            <AlertTriangle size={12} /> Uncertified ({uncertifiedRequiredAssets.length})
           </button>
           <button
             type="button"
             onClick={() => setSubTab('history')}
             className={`fleet-filter-btn ${subTab === 'history' ? 'active' : ''}`}
           >
-            <History size={13} /> Renewal History ({historyRows.length})
+            <History size={12} /> History ({historyRows.length})
           </button>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative">
-            <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search asset, cert #, body..."
-              className="pl-7 pr-2.5 py-1.5 rounded-lg border border-wms-border-subtle bg-transparent text-xs w-48"
-            />
-          </div>
-          {subTab === 'register' && (
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value as 'all' | 'expired' | 'expiring' | 'valid')}
-              className="fleet-select-filter"
-            >
-              <option value="all">All Statuses</option>
-              <option value="expired">Expired</option>
-              <option value="expiring">Expiring ≤ 30d</option>
-              <option value="valid">Compliant</option>
-            </select>
-          )}
-          {subTab !== 'history' && (
-            <select
-              value={catFilter}
-              onChange={(e) => setCatFilter(e.target.value)}
-              className="fleet-select-filter"
-            >
-              <option value="all">All Categories</option>
-              <option value="Machinery & Heavy Equipment">Machinery & Heavy Equipment</option>
-              <option value="Scaffolding">Scaffolding</option>
-              <option value="Power Tools">Power Tools</option>
-              <option value="Facility Appliances">Facility Appliances</option>
-              <option value="IT Equipment">IT Equipment</option>
-              <option value="Furniture & Fixtures">Furniture & Fixtures</option>
-            </select>
-          )}
-          {subTab !== 'uncertified' && (
-            <select
-              value={certTypeFilter}
-              onChange={(e) => setCertTypeFilter(e.target.value)}
-              className="fleet-select-filter"
-            >
-              <option value="all">All Cert Types</option>
-              {(Object.keys(CERT_LABELS) as AssetCertType[]).map((ct) => (
-                <option key={ct} value={ct}>
-                  {CERT_LABELS[ct]}
-                </option>
-              ))}
-            </select>
-          )}
         </div>
       </div>
 

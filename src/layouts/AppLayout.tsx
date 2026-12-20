@@ -6,19 +6,22 @@ import {
   Languages,
   Menu,
   X,
-  Database,
   Search,
   Bell,
   LogOut,
   AlertTriangle,
   ClipboardList,
   PackageCheck,
+  Lock,
+  ChevronDown,
+  CheckCircle2,
+  ShieldAlert,
 } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';
-import { useAuth, ROLE_LABELS } from '../context/AuthContext';
+import { useAuth, ROLE_LABELS, ROLE_ALLOWED_MODULES, getUserAllowedModules, UserRole } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { useAssetHub } from '../store/assetHubStore';
-import { isSupabaseConfigured } from '../lib/supabase';
 import { WarehouseSelector } from '../components/common/WarehouseSelector';
 import { PageFallback } from '../components/common/PageFallback';
 import { CommandPalette } from '../components/common/CommandPalette';
@@ -29,12 +32,15 @@ export const AppLayout: React.FC = () => {
   const navigate = useNavigate();
   const { theme, toggleTheme } = useTheme();
   const { lang, toggleLang, t } = useLanguage();
-  const { currentUser, isAuthenticated, signOut } = useAuth();
+  const { users, currentUser, isAuthenticated, signOut, switchRole, canAccessModule } = useAuth();
+  const { showToast } = useToast();
   const { data } = useAssetHub();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [roleMenuOpen, setRoleMenuOpen] = useState(false);
   const notifRef = useRef<HTMLDivElement>(null);
+  const roleMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -43,6 +49,7 @@ export const AppLayout: React.FC = () => {
         setPaletteOpen((o) => !o);
       } else if (e.key === 'Escape') {
         setNotifOpen(false);
+        setRoleMenuOpen(false);
       }
     };
     window.addEventListener('keydown', onKey);
@@ -53,6 +60,9 @@ export const AppLayout: React.FC = () => {
     const handleOutside = (e: MouseEvent) => {
       if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
         setNotifOpen(false);
+      }
+      if (roleMenuRef.current && !roleMenuRef.current.contains(e.target as Node)) {
+        setRoleMenuOpen(false);
       }
     };
     document.addEventListener('mousedown', handleOutside);
@@ -117,6 +127,22 @@ export const AppLayout: React.FC = () => {
     APP_MODULES.find((m) => location.pathname === m.basePath || location.pathname.startsWith(`${m.basePath}/`)) ||
     APP_MODULES[0];
   const isExecutiveHub = activeModule.id === 'dashboard';
+  const isActiveModuleLocked = !canAccessModule(activeModule.id);
+  const rolesWithModuleAccess = (Object.keys(ROLE_ALLOWED_MODULES) as UserRole[]).filter((roleKey) =>
+    ROLE_ALLOWED_MODULES[roleKey].includes(activeModule.id)
+  );
+
+  const handleQuickRoleSwitch = (userId: string) => {
+    const target = users.find((u) => u.id === userId);
+    if (!target) return;
+    switchRole(userId);
+    setRoleMenuOpen(false);
+    showToast({
+      type: 'success',
+      title: `Switched to ${ROLE_LABELS[target.role][lang]}`,
+      message: `${lang === 'ar' ? target.fullNameAr : target.fullName} — ${getUserAllowedModules(target).length} of ${APP_MODULES.length} modules unlocked`,
+    });
+  };
 
   const displayName = lang === 'ar' ? currentUser.fullNameAr : currentUser.fullName;
   const roleLabel = ROLE_LABELS[currentUser.role][lang];
@@ -160,22 +186,32 @@ export const AppLayout: React.FC = () => {
             const badgeCount = mod.badgeKey ? badges[mod.badgeKey] : undefined;
             const isModuleActive =
               location.pathname === mod.basePath || location.pathname.startsWith(`${mod.basePath}/`);
+            const isLocked = !canAccessModule(mod.id);
             return (
               <NavLink
                 key={mod.id}
                 to={mod.defaultPath}
-                className={() => `ssc-nav-item ${isModuleActive ? 'active' : ''}`}
+                title={isLocked ? `Locked for ${roleLabel}` : t(mod.labelKey)}
+                className={() =>
+                  `ssc-nav-item ${isModuleActive ? 'active' : ''} ${
+                    isLocked ? 'opacity-50 hover:opacity-80' : ''
+                  }`
+                }
               >
                 <Icon size={18} className="nav-icon" />
                 <span className="nav-label flex-1 truncate text-start">{t(mod.labelKey)}</span>
-                {badgeCount !== undefined && badgeCount > 0 && (
-                  <span
-                    className={`px-[7px] py-[2px] rounded-[10px] text-[10px] font-extrabold leading-none text-white shrink-0 ${
-                      mod.badgeTone === 'rose' ? 'bg-rose-500' : 'bg-[#f97316]'
-                    }`}
-                  >
-                    {badgeCount}
-                  </span>
+                {isLocked ? (
+                  <Lock size={13} className="text-slate-400 shrink-0" />
+                ) : (
+                  badgeCount !== undefined && badgeCount > 0 && (
+                    <span
+                      className={`px-[7px] py-[2px] rounded-[10px] text-[10px] font-extrabold leading-none text-white shrink-0 ${
+                        mod.badgeTone === 'rose' ? 'bg-rose-500' : 'bg-[#f97316]'
+                      }`}
+                    >
+                      {badgeCount}
+                    </span>
+                  )
                 )}
               </NavLink>
             );
@@ -184,27 +220,79 @@ export const AppLayout: React.FC = () => {
 
         {/* SSC ERP Sidebar Footer */}
         <div className="pt-3 mt-2 border-t border-wms-border-subtle space-y-2">
-          <div className="flex items-center gap-2.5 px-2.5 py-2 rounded-[10px] bg-sky-500/8 border border-sky-500/20">
-            <div className="w-7 h-7 rounded-lg bg-sky-500/15 flex items-center justify-center shrink-0">
-              <Database size={14} className={isSupabaseConfigured ? 'text-emerald-500' : 'text-sky-500'} />
-            </div>
-            <div className="min-w-0 leading-tight">
-              <div className="text-[11px] font-bold text-slate-800 dark:text-slate-200 truncate">
-                {isSupabaseConfigured ? t('supabaseMode') : t('demoMode')}
+          <div className="relative" ref={roleMenuRef}>
+            <button
+              type="button"
+              onClick={() => setRoleMenuOpen((o) => !o)}
+              className="ssc-user-badge w-full text-start"
+              title="Quick Switch Demo Role (RBAC)"
+            >
+              <div className="w-8 h-8 rounded-full bg-orange-500/15 text-orange-500 flex items-center justify-center text-xs font-bold shrink-0">
+                {displayName.slice(0, 2).toUpperCase()}
               </div>
-              <div className="text-[10px] text-slate-500 truncate">{data.warehouses.length} RUWA Sites</div>
-            </div>
-          </div>
+              <div className="min-w-0 flex-1 leading-tight">
+                <div className="text-xs font-bold text-slate-900 dark:text-white truncate">{displayName}</div>
+                <div className="flex items-center gap-1 text-[10.5px] text-slate-500 truncate">
+                  <span className="truncate">{roleLabel}</span>
+                  {currentUser.role === 'viewer' && (
+                    <span className="px-1 py-0.5 rounded bg-amber-500/15 text-amber-500 text-[8.5px] font-bold uppercase shrink-0">
+                      RO
+                    </span>
+                  )}
+                  {currentUser.authorizedWarehouseIds !== 'ALL' && (
+                    <span className="px-1 py-0.5 rounded bg-sky-500/15 text-sky-500 text-[8.5px] font-bold uppercase shrink-0">
+                      {currentUser.authorizedWarehouseIds.length}S
+                    </span>
+                  )}
+                </div>
+              </div>
+              <ChevronDown
+                size={14}
+                className={`text-slate-400 shrink-0 transition-transform ${roleMenuOpen ? 'rotate-180' : ''}`}
+              />
+            </button>
 
-          <NavLink to="/users/roles" className="ssc-user-badge">
-            <div className="w-8 h-8 rounded-full bg-orange-500/15 text-orange-500 flex items-center justify-center text-xs font-bold shrink-0">
-              {displayName.slice(0, 2).toUpperCase()}
-            </div>
-            <div className="min-w-0 leading-tight">
-              <div className="text-xs font-bold text-slate-900 dark:text-white truncate">{displayName}</div>
-              <div className="text-[10.5px] text-slate-500 truncate">{roleLabel}</div>
-            </div>
-          </NavLink>
+            {roleMenuOpen && (
+              <div className="absolute bottom-full start-0 mb-2 w-60 rounded-xl border border-wms-border-subtle bg-white dark:bg-[#0e1220] shadow-2xl p-2 z-50 space-y-1 text-xs">
+                <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  Switch Demo Role (RBAC)
+                </div>
+                {users.map((u) => {
+                  const active = u.id === currentUser.id;
+                  const unlockedCount = getUserAllowedModules(u).length;
+                  return (
+                    <button
+                      key={u.id}
+                      type="button"
+                      onClick={() => handleQuickRoleSwitch(u.id)}
+                      className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-start transition-colors ${
+                        active
+                          ? 'bg-orange-500/10 text-orange-500'
+                          : 'hover:bg-slate-100 dark:hover:bg-white/5 text-slate-700 dark:text-slate-200'
+                      }`}
+                    >
+                      <div className="min-w-0 leading-tight">
+                        <div className="font-bold truncate">{ROLE_LABELS[u.role][lang]}</div>
+                        <div className="text-[10px] text-slate-500 truncate">
+                          {lang === 'ar' ? u.fullNameAr : u.fullName} • {unlockedCount}/{APP_MODULES.length} modules
+                        </div>
+                      </div>
+                      {active && <CheckCircle2 size={14} className="text-orange-500 shrink-0" />}
+                    </button>
+                  );
+                })}
+                {canAccessModule('users') && (
+                  <NavLink
+                    to="/users/roles"
+                    onClick={() => setRoleMenuOpen(false)}
+                    className="block mt-1 pt-1.5 border-t border-wms-border-subtle px-2.5 py-1.5 text-[11px] font-semibold text-orange-500 hover:underline"
+                  >
+                    Open Full RBAC Matrix →
+                  </NavLink>
+                )}
+              </div>
+            )}
+          </div>
 
           <button
             type="button"
@@ -243,19 +331,26 @@ export const AppLayout: React.FC = () => {
                 const badgeCount = mod.badgeKey ? badges[mod.badgeKey] : undefined;
                 const isModuleActive =
                   location.pathname === mod.basePath || location.pathname.startsWith(`${mod.basePath}/`);
+                const isLocked = !canAccessModule(mod.id);
                 return (
                   <NavLink
                     key={mod.id}
                     to={mod.defaultPath}
                     onClick={() => setMobileMenuOpen(false)}
-                    className={() => `ssc-nav-item ${isModuleActive ? 'active' : ''}`}
+                    className={() =>
+                      `ssc-nav-item ${isModuleActive ? 'active' : ''} ${isLocked ? 'opacity-50' : ''}`
+                    }
                   >
                     <Icon size={17} className="nav-icon" />
                     <span className="nav-label flex-1">{t(mod.labelKey)}</span>
-                    {badgeCount !== undefined && badgeCount > 0 && (
-                      <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-orange-500 text-white">
-                        {badgeCount}
-                      </span>
+                    {isLocked ? (
+                      <Lock size={13} className="text-slate-400 shrink-0" />
+                    ) : (
+                      badgeCount !== undefined && badgeCount > 0 && (
+                        <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-orange-500 text-white">
+                          {badgeCount}
+                        </span>
+                      )
                     )}
                   </NavLink>
                 );
@@ -466,7 +561,19 @@ export const AppLayout: React.FC = () => {
               </div>
               <div className="leading-tight text-start">
                 <div className="text-xs font-bold text-slate-900 dark:text-white">{displayName}</div>
-                <div className="text-[10px] text-slate-500">{roleLabel}</div>
+                <div className="flex items-center gap-1 text-[10px] text-slate-500">
+                  <span>{roleLabel}</span>
+                  {currentUser.role === 'viewer' && (
+                    <span className="px-1 py-0.2 rounded bg-amber-500/15 text-amber-500 text-[8.5px] font-bold uppercase">
+                      Read-Only
+                    </span>
+                  )}
+                  {currentUser.authorizedWarehouseIds !== 'ALL' && (
+                    <span className="px-1 py-0.2 rounded bg-sky-500/15 text-sky-500 text-[8.5px] font-bold uppercase">
+                      {currentUser.authorizedWarehouseIds.length} Sites
+                    </span>
+                  )}
+                </div>
               </div>
             </NavLink>
           </div>
@@ -474,9 +581,62 @@ export const AppLayout: React.FC = () => {
 
         {/* Main Scrollable Viewport — responsive padding */}
         <main className="flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-7 pb-6 sm:pb-7 min-w-0">
-          <Suspense fallback={<PageFallback />}>
-            <Outlet />
-          </Suspense>
+          {isActiveModuleLocked ? (
+            <div className="max-w-lg mx-auto my-12 glass-panel rounded-2xl border border-amber-500/30 p-7 text-center space-y-4">
+              <div className="w-14 h-14 mx-auto rounded-2xl bg-amber-500/10 border border-amber-500/25 flex items-center justify-center">
+                <ShieldAlert size={28} className="text-amber-500" />
+              </div>
+              <div className="space-y-1">
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-500 text-[10.5px] font-bold uppercase tracking-wider">
+                  <Lock size={11} /> Module Locked by RBAC
+                </span>
+                <h1 className="text-lg font-extrabold text-slate-900 dark:text-white font-display pt-1">
+                  {t(activeModule.labelKey)} is restricted
+                </h1>
+                <p className="text-xs text-slate-500 leading-relaxed">
+                  Your current role (<strong className="text-slate-800 dark:text-slate-200">{roleLabel}</strong>) does
+                  not have access to the <strong>{t(activeModule.labelKey)}</strong> module.
+                </p>
+              </div>
+
+              <div className="text-[11px] text-slate-500 bg-slate-100/70 dark:bg-white/5 rounded-xl p-3 border border-wms-border-subtle">
+                <div className="font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Roles with access to {t(activeModule.labelKey)}:
+                </div>
+                <div className="flex flex-wrap justify-center gap-1.5">
+                  {rolesWithModuleAccess.map((rk) => (
+                    <span
+                      key={rk}
+                      className="px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 font-semibold text-[10.5px]"
+                    >
+                      {ROLE_LABELS[rk][lang]}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => navigate('/dashboard')}
+                  className="glass-button-secondary"
+                >
+                  Back to Dashboard
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleQuickRoleSwitch('usr-ed')}
+                  className="glass-button"
+                >
+                  Switch to Executive Director
+                </button>
+              </div>
+            </div>
+          ) : (
+            <Suspense fallback={<PageFallback />}>
+              <Outlet />
+            </Suspense>
+          )}
         </main>
       </div>
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />

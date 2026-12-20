@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Wrench, Plus, CheckCircle2, CalendarClock, ShieldAlert, RefreshCw, Trash2, Play } from 'lucide-react';
+import { Wrench, Plus, CheckCircle2, CalendarClock, ShieldAlert, RefreshCw, Trash2, Play, XCircle } from 'lucide-react';
 import { useAssetHub } from '../store/assetHubStore';
 import { useWarehouseScope } from '../context/WarehouseContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -9,6 +9,7 @@ import { useToast } from '../context/ToastContext';
 import { PageHeader } from '../components/common/PageHeader';
 import { DataTable, Column } from '../components/common/DataTable';
 import { StatusBadge } from '../components/common/StatusBadge';
+import { RowActionMenu } from '../components/common/RowActionMenu';
 import { Modal } from '../components/common/Modal';
 import { AssetCombobox } from '../components/common/AssetCombobox';
 import { formatDualPlate, formatSar, getComplianceDelta } from '../lib/depreciation';
@@ -272,45 +273,46 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({ forcedTab, exc
       header: t('actions'),
       render: (w) =>
         canManageMaintenance && (w.status === 'open' || w.status === 'in_progress') ? (
-          <div className="flex items-center gap-1.5">
-            {w.status === 'open' && (
-              <button
-                type="button"
-                onClick={() => {
+          <RowActionMenu
+            ariaLabel={`Actions for ${w.order_no}`}
+            items={[
+              {
+                key: 'start',
+                label: 'Start Work Order',
+                icon: Play,
+                hidden: w.status !== 'open',
+                onClick: () => {
                   const res = startMaintenanceOrder(w.id, currentUser.fullName);
                   if (!res.ok) showToast({ type: 'error', title: 'Start Failed', message: res.error });
                   else showToast({ type: 'info', title: `Started ${w.order_no}`, message: 'Status set to In Progress' });
-                }}
-                className="px-2.5 py-1 rounded bg-sky-500/15 text-sky-600 dark:text-sky-400 hover:bg-sky-500/25 font-semibold flex items-center gap-1"
-              >
-                <Play size={11} /> Start
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => {
-                setCompletingWo(w);
-                setPartsCost(String(w.parts_cost));
-                setLaborCost(String(w.labor_cost));
-                setResNotes(w.resolution_notes || '');
-                setUsedParts([]);
-              }}
-              className="px-2.5 py-1 rounded bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/25 font-semibold flex items-center gap-1"
-            >
-              <CheckCircle2 size={11} /> {t('completeOrder')}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                const res = cancelMaintenanceOrder(w.id, 'Cancelled from workshop queue', currentUser.fullName);
-                if (!res.ok) showToast({ type: 'error', title: 'Cancel Failed', message: res.error });
-                else showToast({ type: 'info', title: `Cancelled ${w.order_no}` });
-              }}
-              className="px-2 py-1 rounded bg-rose-500/15 text-rose-500 hover:bg-rose-500/25 font-semibold"
-            >
-              Cancel
-            </button>
-          </div>
+                },
+              },
+              {
+                key: 'complete',
+                label: t('completeOrder'),
+                icon: CheckCircle2,
+                tone: 'success',
+                onClick: () => {
+                  setCompletingWo(w);
+                  setPartsCost(String(w.parts_cost));
+                  setLaborCost(String(w.labor_cost));
+                  setResNotes(w.resolution_notes || '');
+                  setUsedParts([]);
+                },
+              },
+              {
+                key: 'cancel',
+                label: 'Cancel Order',
+                icon: XCircle,
+                tone: 'danger',
+                onClick: () => {
+                  const res = cancelMaintenanceOrder(w.id, 'Cancelled from workshop queue', currentUser.fullName);
+                  if (!res.ok) showToast({ type: 'error', title: 'Cancel Failed', message: res.error });
+                  else showToast({ type: 'info', title: `Cancelled ${w.order_no}` });
+                },
+              },
+            ]}
+          />
         ) : null,
     },
   ];
@@ -326,20 +328,25 @@ export const MaintenancePage: React.FC<MaintenancePageProps> = ({ forcedTab, exc
       header: t('actions'),
       render: (s) =>
         canManageMaintenance ? (
-          <button
-            type="button"
-            onClick={() => {
-              const res = generateWoFromSchedule(s.id, currentUser.fullName);
-              if (!res.ok) {
-                showToast({ type: 'error', title: 'PM Generation Blocked', message: res.error });
-                return;
-              }
-              showToast({ type: 'info', title: 'PM Work Order Generated', message: s.asset_code });
-            }}
-            className="px-2.5 py-1 rounded bg-orange-500/15 text-orange-500 hover:bg-orange-500/25 font-semibold"
-          >
-            Generate WO
-          </button>
+          <RowActionMenu
+            ariaLabel={`Actions for ${s.asset_code}`}
+            items={[
+              {
+                key: 'generate',
+                label: 'Generate WO',
+                icon: Wrench,
+                tone: 'primary',
+                onClick: () => {
+                  const res = generateWoFromSchedule(s.id, currentUser.fullName);
+                  if (!res.ok) {
+                    showToast({ type: 'error', title: 'PM Generation Blocked', message: res.error });
+                    return;
+                  }
+                  showToast({ type: 'info', title: 'PM Work Order Generated', message: s.asset_code });
+                },
+              },
+            ]}
+          />
         ) : null,
     },
   ];

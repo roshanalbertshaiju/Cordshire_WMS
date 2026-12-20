@@ -4137,7 +4137,12 @@ export default function Equipment({ initialTab, scope = 'assets' }) {
               }}
               onDragOver={(e) => handleDragOver(e, 'left-eq-column')}
               onDragLeave={handleDragLeave}
-              onDrop={(e) => handleDrop(e, warehouses[0] || 'Riyadh Central Warehouse')}
+              onDrop={(e) =>
+                handleDrop(
+                  e,
+                  warehouses.find((w) => !activeProjectNames.has(w)) || 'Head Office'
+                )
+              }
             >
               <div style={styles.columnHeader}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>

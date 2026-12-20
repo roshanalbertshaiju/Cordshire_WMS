@@ -16,10 +16,13 @@ import {
   PackageOpen,
   Printer,
   RefreshCw,
+  RotateCcw,
+  Send,
   SlidersHorizontal,
   Truck,
   User,
   Warehouse as WarehouseIcon,
+  XCircle,
 } from 'lucide-react';
 import { useAssetHub } from '../store/assetHubStore';
 import { useLanguage } from '../context/LanguageContext';
@@ -28,6 +31,7 @@ import { useToast } from '../context/ToastContext';
 import { StatCard } from '../components/common/StatCard';
 import { DataTable, Column } from '../components/common/DataTable';
 import { StatusBadge } from '../components/common/StatusBadge';
+import { RowActionMenu } from '../components/common/RowActionMenu';
 import { Modal } from '../components/common/Modal';
 import {
   IssueMirModal,
@@ -379,41 +383,40 @@ export const WarehouseDetailPage: React.FC = () => {
         const hubWithStock =
           warehouse.location_type === 'project_site' ? findHubWithStock(r.itemId) : null;
         return (
-          <div className="flex flex-wrap items-center gap-1.5">
-            {hubWithStock && (
-              <button
-                type="button"
-                onClick={() =>
-                  openTransferModal({ dir: 'in', counterpartyId: hubWithStock.id, itemId: r.itemId })
-                }
-                className="px-2 py-1 rounded text-[11px] font-bold bg-orange-500/15 text-orange-600 dark:text-orange-400 hover:bg-orange-500/25"
-                title={`Request stock from ${hubWithStock.code}`}
-              >
-                From {hubWithStock.code}
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => openGrnModal(r.itemId)}
-              className="px-2 py-1 rounded text-[11px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20"
-            >
-              GRN
-            </button>
-            <button
-              type="button"
-              onClick={() => openTransferModal({ dir: 'out', itemId: r.itemId })}
-              className="px-2 py-1 rounded text-[11px] font-bold bg-sky-500/10 text-sky-600 dark:text-sky-400 hover:bg-sky-500/20"
-            >
-              Transfer
-            </button>
-            <button
-              type="button"
-              onClick={() => openAdjustModal(r.itemId, r.qtyOnHand)}
-              className="px-2 py-1 rounded text-[11px] font-bold bg-slate-500/10 text-slate-600 dark:text-slate-300 hover:bg-slate-500/20"
-            >
-              Adjust
-            </button>
-          </div>
+          <RowActionMenu
+            ariaLabel={`Actions for ${r.sku}`}
+            items={[
+              {
+                key: 'pull-hub',
+                label: hubWithStock ? `Request from ${hubWithStock.code}` : 'Request from Hub',
+                icon: ArrowLeftRight,
+                tone: 'primary',
+                hidden: !hubWithStock,
+                onClick: () =>
+                  hubWithStock &&
+                  openTransferModal({ dir: 'in', counterpartyId: hubWithStock.id, itemId: r.itemId }),
+              },
+              {
+                key: 'grn',
+                label: 'Receive GRN',
+                icon: FileDown,
+                tone: 'success',
+                onClick: () => openGrnModal(r.itemId),
+              },
+              {
+                key: 'transfer',
+                label: 'Transfer Out',
+                icon: ArrowLeftRight,
+                onClick: () => openTransferModal({ dir: 'out', itemId: r.itemId }),
+              },
+              {
+                key: 'adjust',
+                label: 'Adjust Stock',
+                icon: SlidersHorizontal,
+                onClick: () => openAdjustModal(r.itemId, r.qtyOnHand),
+              },
+            ]}
+          />
         );
       },
     },
@@ -507,57 +510,55 @@ export const WarehouseDetailPage: React.FC = () => {
           canManageConsumables &&
           (canAccessWarehouse(tr.from_warehouse_id) || canAccessWarehouse(tr.to_warehouse_id));
         return (
-          <div className="flex items-center gap-1.5">
-            {tr.status === 'requested' && canDispatch && (
-              <button
-                type="button"
-                onClick={() => {
+          <RowActionMenu
+            ariaLabel={`Actions for ${tr.transfer_no}`}
+            items={[
+              {
+                key: 'dispatch',
+                label: 'Dispatch',
+                icon: Send,
+                tone: 'primary',
+                hidden: !(tr.status === 'requested' && canDispatch),
+                onClick: () => {
                   const res = dispatchStockTransfer(tr.id, currentUser.fullName);
                   if (!res.ok) {
                     showToast({ type: 'error', title: 'Dispatch Failed', message: res.error || '' });
                   } else {
                     showToast({ type: 'success', title: 'Dispatched', message: `${tr.transfer_no} is in transit.` });
                   }
-                }}
-                className="px-2 py-1 rounded text-[11px] font-bold bg-sky-500/15 text-sky-600 dark:text-sky-400 hover:bg-sky-500/25"
-              >
-                Dispatch
-              </button>
-            )}
-            {tr.status === 'in_transit' && canReceive && (
-              <button
-                type="button"
-                onClick={() => setReceivingTransfer(tr)}
-                className="px-2 py-1 rounded text-[11px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/25"
-              >
-                Confirm Receipt
-              </button>
-            )}
-            {(tr.status === 'requested' || tr.status === 'in_transit') && canCancel && (
-              <button
-                type="button"
-                onClick={() => {
+                },
+              },
+              {
+                key: 'receive',
+                label: 'Confirm Receipt',
+                icon: CheckCircle2,
+                tone: 'success',
+                hidden: !(tr.status === 'in_transit' && canReceive),
+                onClick: () => setReceivingTransfer(tr),
+              },
+              {
+                key: 'print',
+                label: 'Print Delivery Note',
+                icon: Printer,
+                onClick: () => setPrintDoc({ kind: 'STO', data: tr }),
+              },
+              {
+                key: 'cancel',
+                label: 'Cancel Transfer',
+                icon: XCircle,
+                tone: 'danger',
+                hidden: !((tr.status === 'requested' || tr.status === 'in_transit') && canCancel),
+                onClick: () => {
                   const res = cancelStockTransfer(tr.id, currentUser.fullName);
                   if (!res.ok) {
                     showToast({ type: 'error', title: 'Cancel Failed', message: res.error || '' });
                   } else {
                     showToast({ type: 'info', title: 'Cancelled', message: `${tr.transfer_no} cancelled.` });
                   }
-                }}
-                className="px-2 py-1 rounded text-[11px] font-bold bg-rose-500/10 text-rose-500 hover:bg-rose-500/20"
-              >
-                Cancel
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => setPrintDoc({ kind: 'STO', data: tr })}
-              className="p-1 rounded text-slate-400 hover:text-orange-500"
-              title="Print Delivery Note"
-            >
-              <Printer size={13} />
-            </button>
-          </div>
+                },
+              },
+            ]}
+          />
         );
       },
     },
@@ -586,42 +587,41 @@ export const WarehouseDetailPage: React.FC = () => {
       key: 'actions',
       header: 'Actions',
       render: (g) => (
-        <div className="flex items-center gap-1.5">
-          {canWriteHere && g.status === 'draft' && (
-            <button
-              type="button"
-              onClick={() => {
+        <RowActionMenu
+          ariaLabel={`Actions for ${g.grn_no}`}
+          items={[
+            {
+              key: 'post',
+              label: 'Post GRN',
+              icon: CheckCircle2,
+              tone: 'success',
+              hidden: !(canWriteHere && g.status === 'draft'),
+              onClick: () => {
                 const res = postGrn(g.id, currentUser.fullName);
                 if (!res.ok) showToast({ type: 'error', title: 'Post Failed', message: res.error || '' });
                 else showToast({ type: 'success', title: 'GRN Posted', message: `${g.grn_no} posted to stock.` });
-              }}
-              className="px-2 py-1 rounded text-[11px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
-            >
-              Post
-            </button>
-          )}
-          {canWriteHere && g.status === 'posted' && (
-            <button
-              type="button"
-              onClick={() => {
+              },
+            },
+            {
+              key: 'print',
+              label: 'Print GRN Slip',
+              icon: Printer,
+              onClick: () => setPrintDoc({ kind: 'GRN', data: g }),
+            },
+            {
+              key: 'reverse',
+              label: 'Reverse GRN',
+              icon: RotateCcw,
+              tone: 'danger',
+              hidden: !(canWriteHere && g.status === 'posted'),
+              onClick: () => {
                 const res = reverseGrn(g.id, currentUser.fullName);
                 if (!res.ok) showToast({ type: 'error', title: 'Reverse Failed', message: res.error || '' });
                 else showToast({ type: 'info', title: 'GRN Reversed', message: `${g.grn_no} reversed.` });
-              }}
-              className="px-2 py-1 rounded text-[11px] font-bold bg-rose-500/10 text-rose-500"
-            >
-              Reverse
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() => setPrintDoc({ kind: 'GRN', data: g })}
-            className="p-1 rounded text-slate-400 hover:text-orange-500"
-            title="Print GRN Slip"
-          >
-            <Printer size={13} />
-          </button>
-        </div>
+              },
+            },
+          ]}
+        />
       ),
     },
   ];
@@ -651,57 +651,56 @@ export const WarehouseDetailPage: React.FC = () => {
       render: (m) => {
         const canIssueNow = m.status === 'approved' || (!requireMirApproval && m.status === 'requested');
         return (
-          <div className="flex items-center gap-1.5">
-            {m.status === 'requested' && canApproveRequests && (
-              <button
-                type="button"
-                onClick={() => {
-                  const res = approveMir(m.id, currentUser.fullName);
-                  if (!res.ok) showToast({ type: 'error', title: 'Approve Failed', message: res.error || '' });
-                  else showToast({ type: 'success', title: 'MIR Approved', message: `${m.mir_no} approved.` });
-                }}
-                className="px-2 py-1 rounded text-[11px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
-              >
-                Approve
-              </button>
-            )}
+          <div className="flex items-center gap-2">
             {m.status === 'requested' && requireMirApproval && !canApproveRequests && (
-              <span className="text-[10px] font-semibold text-amber-500">Awaiting Approval</span>
+              <span className="text-[10px] font-semibold text-amber-500 whitespace-nowrap">Awaiting Approval</span>
             )}
-            {canIssueNow && canWriteHere && (
-              <button
-                type="button"
-                onClick={() => {
-                  const res = issueMir(m.id, currentUser.fullName);
-                  if (!res.ok) showToast({ type: 'error', title: 'Issue Failed', message: res.error || '' });
-                  else showToast({ type: 'success', title: 'MIR Issued', message: `${m.mir_no} issued from stock.` });
-                }}
-                className="px-2 py-1 rounded text-[11px] font-bold bg-sky-500/15 text-sky-600 dark:text-sky-400"
-              >
-                Issue
-              </button>
-            )}
-            {m.status === 'issued' && canWriteHere && (
-              <button
-                type="button"
-                onClick={() => {
-                  const res = returnMir(m.id, currentUser.fullName);
-                  if (!res.ok) showToast({ type: 'error', title: 'Return Failed', message: res.error || '' });
-                  else showToast({ type: 'info', title: 'MIR Returned', message: `${m.mir_no} returned to stock.` });
-                }}
-                className="px-2 py-1 rounded text-[11px] font-bold bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center gap-1"
-              >
-                <RefreshCw size={10} /> Return
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => setPrintDoc({ kind: 'MIR', data: m })}
-              className="p-1 rounded text-slate-400 hover:text-orange-500"
-              title="Print MIR Slip"
-            >
-              <Printer size={13} />
-            </button>
+            <RowActionMenu
+              ariaLabel={`Actions for ${m.mir_no}`}
+              items={[
+                {
+                  key: 'approve',
+                  label: 'Approve',
+                  icon: CheckCircle2,
+                  tone: 'primary',
+                  hidden: !(m.status === 'requested' && canApproveRequests),
+                  onClick: () => {
+                    const res = approveMir(m.id, currentUser.fullName);
+                    if (!res.ok) showToast({ type: 'error', title: 'Approve Failed', message: res.error || '' });
+                    else showToast({ type: 'success', title: 'MIR Approved', message: `${m.mir_no} approved.` });
+                  },
+                },
+                {
+                  key: 'issue',
+                  label: 'Issue from Stock',
+                  icon: CheckCircle2,
+                  tone: 'success',
+                  hidden: !(canIssueNow && canWriteHere),
+                  onClick: () => {
+                    const res = issueMir(m.id, currentUser.fullName);
+                    if (!res.ok) showToast({ type: 'error', title: 'Issue Failed', message: res.error || '' });
+                    else showToast({ type: 'success', title: 'MIR Issued', message: `${m.mir_no} issued from stock.` });
+                  },
+                },
+                {
+                  key: 'return',
+                  label: 'Return to Stock',
+                  icon: RefreshCw,
+                  hidden: !(m.status === 'issued' && canWriteHere),
+                  onClick: () => {
+                    const res = returnMir(m.id, currentUser.fullName);
+                    if (!res.ok) showToast({ type: 'error', title: 'Return Failed', message: res.error || '' });
+                    else showToast({ type: 'info', title: 'MIR Returned', message: `${m.mir_no} returned to stock.` });
+                  },
+                },
+                {
+                  key: 'print',
+                  label: 'Print MIR Slip',
+                  icon: Printer,
+                  onClick: () => setPrintDoc({ kind: 'MIR', data: m }),
+                },
+              ]}
+            />
           </div>
         );
       },

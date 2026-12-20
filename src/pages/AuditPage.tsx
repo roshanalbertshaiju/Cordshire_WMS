@@ -110,6 +110,14 @@ export const AuditPage: React.FC = () => {
   const handleStartAudit = (e: React.FormEvent) => {
     e.preventDefault();
     const created = startSiteAudit({ title: auditTitle, warehouseId: auditWhId, actor: currentUser.fullName });
+    if (!created) {
+      showToast({
+        type: 'error',
+        title: 'Access Denied',
+        message: 'Insufficient role to start a site audit.',
+      });
+      return;
+    }
     setActiveAuditId(created.id);
     setNewOpen(false);
     showToast({

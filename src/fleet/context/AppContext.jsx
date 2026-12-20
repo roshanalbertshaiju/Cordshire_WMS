@@ -11,6 +11,8 @@ const DB_PREFIX = 'ruwa_fleet_db_';
 
 const mapAuthRoleToErpRole = (role) => {
   switch (role) {
+    case 'executive_director':
+      return 'Managing Director';
     case 'admin':
       return 'General Manager';
     case 'maintenance_tech':
@@ -96,18 +98,23 @@ export function FleetAdapterProvider({ children }) {
 
   const projects = useMemo(
     () =>
-      (data?.warehouses || []).map((w) => ({
-        id: w.id,
-        name: w.name,
-        code: w.code,
-        location: w.city,
-        status: w.is_active ? 'Active' : 'Inactive',
-      })),
+      (data?.warehouses || [])
+        .filter((w) => w.location_type === 'project_site')
+        .map((w) => ({
+          id: w.id,
+          name: w.name,
+          code: w.code,
+          location: w.city,
+          status: w.is_active ? 'Active' : 'Inactive',
+        })),
     [data?.warehouses]
   );
 
   const extraWarehouses = useMemo(
-    () => (data?.warehouses || []).map((w) => w.name),
+    () =>
+      (data?.warehouses || [])
+        .filter((w) => w.location_type !== 'project_site')
+        .map((w) => w.name),
     [data?.warehouses]
   );
 
