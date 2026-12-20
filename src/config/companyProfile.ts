@@ -1,5 +1,3 @@
-import logoImg from '../fleet/assets/logo.png';
-
 export interface CompanyProfile {
   nameEn: string;
   nameAr: string;
@@ -12,7 +10,7 @@ export interface CompanyProfile {
   phone: string;
   email: string;
   website: string;
-  logoUrl: string;
+  logoUrl?: string;
 }
 
 /**
@@ -32,5 +30,4 @@ export const COMPANY_PROFILE: CompanyProfile = {
   phone: '+000 00 000 0000',
   email: 'assets@xyz-company.com',
   website: 'www.xyz-company.com',
-  logoUrl: logoImg,
 };

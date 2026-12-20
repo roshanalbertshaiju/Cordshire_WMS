@@ -45,11 +45,13 @@ export const CompanyLetterhead: React.FC<CompanyLetterheadProps> = ({
       {/* Top Band: Brand + Metadata + Real QR */}
       <div className="flex items-start justify-between gap-4">
         <div className="flex items-start gap-3 min-w-0">
-          <img
-            src={brand.logoUrl}
-            alt={brand.nameEn}
-            className="h-12 w-auto object-contain shrink-0 rounded"
-          />
+          {brand.logoUrl && (
+            <img
+              src={brand.logoUrl}
+              alt={brand.nameEn}
+              className="h-12 w-auto object-contain shrink-0 rounded"
+            />
+          )}
           <div className="min-w-0">
             <div className="font-display font-extrabold text-[15px] leading-tight text-slate-900 tracking-tight">
               {brand.nameEn}
