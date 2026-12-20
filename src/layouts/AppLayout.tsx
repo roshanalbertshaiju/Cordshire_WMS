@@ -225,7 +225,7 @@ export const AppLayout: React.FC = () => {
               type="button"
               onClick={() => setRoleMenuOpen((o) => !o)}
               className="ssc-user-badge w-full text-start"
-              title="Quick Switch Demo Role (RBAC)"
+              title="Switch Role"
             >
               <div className="w-8 h-8 rounded-full bg-orange-500/15 text-orange-500 flex items-center justify-center text-xs font-bold shrink-0">
                 {displayName.slice(0, 2).toUpperCase()}
@@ -255,7 +255,7 @@ export const AppLayout: React.FC = () => {
             {roleMenuOpen && (
               <div className="absolute bottom-full start-0 mb-2 w-60 rounded-xl border border-wms-border-subtle bg-white dark:bg-[#0e1220] shadow-2xl p-2 z-50 space-y-1 text-xs">
                 <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                  Switch Demo Role (RBAC)
+                  Switch Role
                 </div>
                 {users.map((u) => {
                   const active = u.id === currentUser.id;
@@ -287,7 +287,7 @@ export const AppLayout: React.FC = () => {
                     onClick={() => setRoleMenuOpen(false)}
                     className="block mt-1 pt-1.5 border-t border-wms-border-subtle px-2.5 py-1.5 text-[11px] font-semibold text-orange-500 hover:underline"
                   >
-                    Open Full RBAC Matrix →
+                    Open Permissions Matrix →
                   </NavLink>
                 )}
               </div>
@@ -588,7 +588,7 @@ export const AppLayout: React.FC = () => {
               </div>
               <div className="space-y-1">
                 <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-500 text-[10.5px] font-bold uppercase tracking-wider">
-                  <Lock size={11} /> Module Locked by RBAC
+                  <Lock size={11} /> Access Restricted
                 </span>
                 <h1 className="text-lg font-extrabold text-slate-900 dark:text-white font-display pt-1">
                   {t(activeModule.labelKey)} is restricted
